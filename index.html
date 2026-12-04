@@ -24,6 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 button,select,input{font:inherit;color:inherit}
 .btn{height:38px;padding:0 12px;border:1px solid var(--rule);background:var(--bg);border-radius:6px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.wrapoff td.t{white-space:pre;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -53,17 +54,17 @@ main{padding:0 max(2vw,12px) 16px}
 .chk{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 6px;cursor:pointer;white-space:nowrap}
 .chk input{width:17px;height:17px;accent-color:var(--teal)}
 select.btn{padding-right:6px}
-#stat{margin-left:auto;color:var(--mute);white-space:nowrap}#stat b{color:var(--ink)}
+#stat{margin-left:auto;order:9;color:var(--mute);white-space:nowrap}#stat b{color:var(--ink)}
 .view{display:grid;grid-template-columns:minmax(0,1fr) 16px;height:max(420px,calc(100dvh - 190px))}
 #sc{overflow:auto;border:1px solid var(--rule);border-radius:6px 0 0 6px}
-#grid{width:100%;border-collapse:collapse;table-layout:fixed;font:13px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
-col.cn{width:48px}col.cm{width:62px}
+#grid{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--fs,13px)/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+col.cn{width:58px}col.cm{width:62px}
 #grid thead th{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--rule);font:14px/1.3 Inter,system-ui,sans-serif;text-align:left;padding:8px 10px;vertical-align:top}
 .hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
 .hn b{display:block;overflow-wrap:anywhere}.hn span{color:var(--mute);font-size:13px}.hn i{font-style:normal;color:#fff;background:var(--teal);font-size:12px;padding:1px 6px;border-radius:3px;margin-left:6px}
 .hb{display:flex;gap:6px}.hb .btn{height:32px;padding:0 10px;font-size:13px}
 td.n{color:var(--mute);text-align:right;padding:0 8px;user-select:none;background:var(--panel);vertical-align:top}
-td.t{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 10px;vertical-align:top;tab-size:4}
+td.t{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 10px;vertical-align:top;tab-size:var(--tab,4)}
 td.m{background:var(--panel);border-inline:1px solid var(--rule);text-align:center;vertical-align:top;padding:0}
 td.x{background:repeating-linear-gradient(135deg,var(--panel) 0 5px,transparent 5px 10px)}
 tr.t-chg td.t{background:var(--chg)}tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp)}
@@ -71,6 +72,7 @@ tr.t-eqx td.t{background:var(--eqx)}
 tr.t-chg td.n,tr.t-del td.n,tr.t-ins td.n{color:var(--ink);font-weight:600}
 mark{background:var(--chgw);color:inherit;border-radius:2px}
 tr.cur td.n{background:var(--teal);color:#fff}
+td.none{padding:56px 16px!important;font-size:15px!important}td.none b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
 tr.gap td{background:var(--panel);color:var(--mute);text-align:center;font:13px Inter,sans-serif;padding:3px;border-block:1px solid var(--rule)}
 .cp{width:26px;height:22px;margin:1px;border:1px solid var(--rule);background:var(--bg);border-radius:4px;cursor:pointer;font:13px/1 Inter,sans-serif;padding:0}
 .cp:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
@@ -80,7 +82,7 @@ tr.gap td{background:var(--panel);color:var(--mute);text-align:center;font:13px 
 #edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:max(420px,calc(100dvh - 190px))}
 #edit[hidden],.view[hidden]{display:none}
 #edit label{display:grid;grid-template-rows:auto 1fr;gap:4px;font-weight:500}
-#edit textarea{font:13px/1.55 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--rule);border-radius:6px;padding:10px;background:var(--bg);resize:none;white-space:pre;overflow:auto;tab-size:4}
+#edit textarea{font:var(--fs,13px)/1.55 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--rule);border-radius:6px;padding:10px;background:var(--bg);resize:none;white-space:pre;overflow:auto;tab-size:var(--tab,4)}
 .foot{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:13px;padding-top:8px}
 .lg{display:inline-flex;align-items:center;gap:6px}.lg::before{content:"";width:14px;height:14px;border-radius:3px;background:var(--c)}
 @media(max-width:600px){col.cn{width:32px}col.cm{width:30px}td.n{padding:0 4px}td.t{padding:0 5px}.cp{width:24px;display:block;margin:1px auto}#edit{grid-template-columns:1fr}#edit textarea{font-size:16px}#stat{margin-left:0;width:100%}}
@@ -101,86 +103,19 @@ tr.gap td{background:var(--panel);color:var(--mute);text-align:center;font:13px 
       <option value="utf-8">UTF-8</option><option value="big5">Big5</option><option value="gbk">GBK</option>
       <option value="shift_jis">Shift-JIS</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1252">Latin-1</option>
     </select>
+    <button class="btn" id="bSet" title="版面與顏色設定">⚙ 設定</button>
     <span id="stat"></span>
   </div>
   <div class="view" id="view"><div id="sc"><table id="grid"></table></div><div id="map"></div></div>
   <div id="edit" hidden>
-    <label>左側<textarea id="eL" spellcheck="false">#!/bin/sh
-# wifi_connect.sh — connect to AP and set static IP
-IFACE=wlan0
-SSID="Office-AP"
-PSK="changeme"
-IP=192.168.1.50
-GW=192.168.1.1
-
-log() {
-    echo "[wifi] $*"
-}
-
-log "bring up $IFACE"
-ifconfig $IFACE up
-sleep 1
-
-cat > /tmp/wpa.conf <<EOF
-ctrl_interface=/var/run/wpa_supplicant
-network={
-    ssid="$SSID"
-    psk="$PSK"
-}
-EOF
-
-wpa_supplicant -B -i $IFACE -c /tmp/wpa.conf
-sleep 3
-ifconfig $IFACE $IP netmask 255.255.255.0
-route add default gw $GW
-log "done"
-</textarea></label>
-    <label>右側<textarea id="eR" spellcheck="false">#!/bin/sh
-# wifi_connect.sh — connect to AP, set static IP, enable ADB over WiFi
-IFACE=wlan0
-SSID="Office-AP"
-PSK="changeme"
-IP=192.168.1.60
-GW=192.168.1.1
-ADB_PORT=5555
-
-log() {
-    echo "[wifi] $(date +%T) $*"
-}
-
-log "bring up $IFACE"
-ifconfig  $IFACE up
-sleep 1
-
-cat > /tmp/wpa.conf <<EOF
-ctrl_interface=/var/run/wpa_supplicant
-network={
-    ssid="$SSID"
-    psk="$PSK"
-    key_mgmt=WPA-PSK
-}
-EOF
-
-wpa_supplicant -B -i $IFACE -c /tmp/wpa.conf
-for i in 1 2 3 4 5; do
-    iw dev $IFACE link | grep -q Connected && break
-    sleep 1
-done
-ifconfig $IFACE $IP netmask 255.255.255.0
-route add default gw $GW
-echo "nameserver $GW" > /etc/resolv.conf
-
-setprop service.adb.tcp.port $ADB_PORT
-stop adbd; start adbd
-log "done"
-</textarea></label>
+    <label>左側<textarea id="eL" spellcheck="false" placeholder="貼上左側內容…"></textarea></label>
+    <label>右側<textarea id="eR" spellcheck="false" placeholder="貼上右側內容…"></textarea></label>
   </div>
   <div class="foot">
     <span class="lg" style="--c:var(--chg)">內容不同</span>
     <span class="lg" style="--c:var(--orp)">只在一側</span>
     <span class="lg" style="--c:var(--eqx)">僅空白／大小寫不同</span>
     <span>拖放檔案到左半或右半即可載入；一次拖兩個檔案會分別放左右。中間的 → ← 把該區塊複製到另一側。</span>
-    <span>預載的是範例內容（兩版 wifi 腳本）。</span>
   </div>
 </section>
 
@@ -228,6 +163,48 @@ log "done"
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
+<style>
+#dlg{border:1px solid var(--rule);border-radius:10px;padding:0;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:90dvh}
+#dlg[open]{display:flex;flex-direction:column;overflow:hidden}
+#dlg .bd2{flex:1}
+#dlg::backdrop{background:rgb(0 0 0/.35)}
+#dlg header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--rule)}
+#dlg h2{margin:0;font:600 18px Inter,sans-serif}
+#dlg .bd2{padding:6px 18px 4px;overflow:auto}
+#dlg h3{font-size:14px;margin:16px 0 8px;color:var(--mute);font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.row input[type=color]{width:56px;height:34px;border:1px solid var(--rule);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.row input[type=range]{width:160px;accent-color:var(--teal)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
+.pre{display:flex;flex-wrap:wrap;gap:8px}
+.pre button{display:inline-flex;align-items:center;gap:6px}
+.pre i{display:inline-block;width:12px;height:12px;border-radius:2px}
+#dlg footer{display:flex;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--rule)}
+.demo{font:var(--fs,13px)/1.6 "JetBrains Mono",monospace;border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin:8px 0}
+.demo div{padding:0 10px;white-space:pre}
+</style>
+<dialog id="dlg">
+  <header><h2>設定</h2><button class="btn" id="dClose">關閉</button></header>
+  <div class="bd2">
+    <h3>快速配色</h3>
+    <div class="pre" id="presets"></div>
+    <div class="demo">
+      <div style="background:var(--chg)">int retry = <mark>3</mark>;</div>
+      <div style="background:var(--orp)">int timeout = 5;</div>
+      <div style="background:var(--eqx)">int  port = 22;</div>
+    </div>
+    <h3>差異顏色</h3>
+    <div id="colors"></div>
+    <h3>版面</h3>
+    <div class="row"><span>主題</span><select class="btn" id="oTheme"><option value="">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></div>
+    <div class="row"><span>字體大小 <b id="fsv"></b></span><input type="range" id="oFs" min="11" max="20" step="1"></div>
+    <div class="row"><span>Tab 寬度</span><select class="btn" id="oTab"><option>2</option><option>4</option><option>8</option></select></div>
+    <div class="row"><label class="chk" style="padding:0"><input type="checkbox" id="oWrap">長行自動換行</label></div>
+  </div>
+  <footer><button class="btn" id="dReset">全部恢復預設</button><button class="btn pri" id="dOk">完成</button></footer>
+</dialog>
+<style id="custom"></style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
@@ -242,16 +219,17 @@ let opt={ws:false,cs:false,only:false,enc:'utf-8'};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
 const mk=n=>({name:n,lines:[],eol:'\n',fin:true,buf:null,dirty:false,bin:false});
-const S={L:mk('wifi_connect.sh（v1）'),R:mk('wifi_connect.sh（v2）')};
-let rows=[],hunks=[],cur=-1,undo=[],editing=false;
+const S={L:mk('左側'),R:mk('右側')};
+let rows=[],hunks=[],hunkTr=[],cur=-1,undo=[],editing=false;
 
 /* ---------- Myers diff ---------- */
 function core(A,B){
   const n=A.length,m=B.length,ops=[];
   if(!n){for(let j=0;j<m;j++)ops.push([2,-1,j]);return ops}
   if(!m){for(let i=0;i<n;i++)ops.push([1,i,-1]);return ops}
-  const max=n+m,off=max+1,v=new Int32Array(2*max+3),tr=[];let D=0;
-  outer:for(let d=0;d<=max;d++){
+  const max=n+m,off=max+1,v=new Int32Array(2*max+3),tr=[];let D=-1;
+  const lim=Math.min(max,Math.max(64,Math.min(2500,Math.floor(4e7/max))));
+  outer:for(let d=0;d<=lim;d++){
     tr.push(v.slice(off-d-1,off+d+2));
     for(let k=-d;k<=d;k+=2){
       let x=(k===-d||(k!==d&&v[off+k-1]<v[off+k+1]))?v[off+k+1]:v[off+k-1]+1,y=x-k;
@@ -259,6 +237,7 @@ function core(A,B){
       v[off+k]=x;if(x>=n&&y>=m){D=d;break outer}
     }
   }
+  if(D<0){for(let i=0;i<n;i++)ops.push([1,i,-1]);for(let j=0;j<m;j++)ops.push([2,-1,j]);return ops}
   let x=n,y=m;
   for(let d=D;d>0;d--){
     const w=tr[d],o=d+1,k=x-y,pk=(k===-d||(k!==d&&w[o+k-1]<w[o+k+1]))?k+1:k-1,px=w[o+pk],py=px-pk;
@@ -268,11 +247,31 @@ function core(A,B){
   while(x>0&&y>0){x--;y--;ops.push([0,x,y])}
   return ops.reverse();
 }
-function diff(a,b){
+/* unique lines common to both sides, longest increasing run (patience anchors) */
+function anchors(A,B){
+  const m=new Map;
+  A.forEach((x,i)=>{const e=m.get(x);if(e)e.a++;else m.set(x,{a:1,b:0,i,j:-1})});
+  B.forEach((x,j)=>{const e=m.get(x);if(e){e.b++;e.j=j}});
+  const p=[];for(const e of m.values())if(e.a===1&&e.b===1)p.push([e.i,e.j]);
+  p.sort((x,y)=>x[0]-y[0]);
+  const tails=[],prev=new Int32Array(p.length).fill(-1),ti=[];
+  p.forEach(([,j],k)=>{let lo=0,hi=tails.length;while(lo<hi){const md=(lo+hi)>>1;if(tails[md]<j)lo=md+1;else hi=md}tails[lo]=j;ti[lo]=k;prev[k]=lo?ti[lo-1]:-1});
+  const out=[];for(let k=ti[tails.length-1]??-1;k>=0;k=prev[k])out.push(p[k]);
+  return out.reverse();
+}
+function diff(a,b,deep){
   let s=0;while(s<a.length&&s<b.length&&a[s]===b[s])s++;
   let ea=a.length,eb=b.length;while(ea>s&&eb>s&&a[ea-1]===b[eb-1]){ea--;eb--}
   const out=[];for(let i=0;i<s;i++)out.push([0,i,i]);
-  for(const [o,i,j] of core(a.slice(s,ea),b.slice(s,eb)))out.push([o,i<0?-1:i+s,j<0?-1:j+s]);
+  const A=a.slice(s,ea),B=b.slice(s,eb),put=(o,i,j,da,db)=>out.push([o,i<0?-1:i+s+da,j<0?-1:j+s+db]);
+  const an=(deep||0)<40&&A.length&&B.length&&A.length+B.length>400?anchors(A,B):[];
+  if(an.length){
+    let pa=0,pb=0;
+    for(const [i,j] of [...an,[A.length,B.length]]){
+      for(const [o,x,y] of diff(A.slice(pa,i),B.slice(pb,j),(deep||0)+1))put(o,x,y,pa,pb);
+      if(i<A.length)put(0,i,j,0,0);pa=i+1;pb=j+1;
+    }
+  }else for(const [o,i,j] of core(A,B))put(o,i,j,0,0);
   for(let i=ea,j=eb;i<a.length;i++,j++)out.push([0,i,j]);
   return out;
 }
@@ -333,10 +332,10 @@ function render(keepCur){
     h+=`<tr class="t-${r.t}" data-h="${r.h}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td><td class="n">${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}">${rt}</td></tr>`;
   });
   gapRow();
-  if(!N)h+=`<tr class="gap"><td colspan="5">兩側都是空的，按「開啟…」或拖放檔案進來</td></tr>`;
+  if(!N)h+=`<tr class="gap"><td colspan="5" class="none"><b>還沒有開啟任何檔案</b>按左右上方的「開啟…」、把檔案拖到左半或右半，或用「編輯／貼上」直接貼文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';
   const ex=rows.some(r=>r.t==='eqx');
-  $('#stat').innerHTML=hunks.length?`<b>${hunks.length}</b> 處差異${cur>=0&&keepCur?'':''}`:`<b>內容相同</b>${ex?'（僅空白或大小寫不同）':''}`;
+  $('#stat').innerHTML=!N?'':hunks.length?`<b>${hunks.length}</b> 處差異${cur>=0&&keepCur?'':''}`:`<b>內容相同</b>${ex?'（僅空白或大小寫不同）':''}`;
   if(!keepCur)cur=-1;if(cur>=hunks.length)cur=hunks.length-1;
   mark();drawMap();$('#bUndo').disabled=!undo.length;
 }
@@ -347,19 +346,21 @@ function mark(){
   if(cur>=0)$('#stat').innerHTML=`第 <b>${cur+1}</b> / ${hunks.length} 處差異`;
 }
 function drawMap(){
-  const g=$('#grid'),H=g.offsetHeight||1;let s='';
-  hunks.forEach((hk,i)=>{const tr=$$(`#grid tr[data-h="${i}"]`);if(!tr.length)return;const t=tr[0].offsetTop,b=tr[tr.length-1].offsetTop+tr[tr.length-1].offsetHeight;s+=`<div class="mk${hk.o?' o':''}${i===cur?' c':''}" style="top:${t/H*100}%;height:${(b-t)/H*100}%"></div>`});
+  const g=$('#grid'),H=g.offsetHeight||1,fst=[],lst=[];let s='';
+  for(const tr of g.tBodies[0]?.rows||[]){const h=+tr.dataset.h;if(h>=0){if(!fst[h])fst[h]=tr;lst[h]=tr}}
+  hunkTr=fst;
+  hunks.forEach((hk,i)=>{if(!fst[i])return;const t=fst[i].offsetTop,b=lst[i].offsetTop+lst[i].offsetHeight;s+=`<div class="mk${hk.o?' o':''}${i===cur?' c':''}" style="top:${t/H*100}%;height:${Math.max(0,b-t)/H*100}%"></div>`});
   $('#map').innerHTML=s+'<div class="vp"></div>';vp();
 }
 function vp(){const sc=$('#sc'),v=$('#map .vp');if(!v)return;const H=sc.scrollHeight||1;v.style.top=sc.scrollTop/H*100+'%';v.style.height=Math.min(100,sc.clientHeight/H*100)+'%'}
 function go(i){
   if(!hunks.length){toast('沒有差異');return}
   cur=(i+hunks.length)%hunks.length;mark();
-  const tr=$(`#grid tr[data-h="${cur}"]`),sc=$('#sc');
+  const tr=hunkTr[cur],sc=$('#sc');
   if(tr)sc.scrollTo({top:tr.offsetTop-sc.clientHeight/2+tr.offsetHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 function next(d){
-  if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=$(`#grid tr[data-h="${k}"]`);return t&&t.offsetTop>top+40});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
+  if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=hunkTr[k];return t&&t.offsetTop>top+40});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
 }
 const snap=()=>{undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
 function merge(h,to){
@@ -373,6 +374,8 @@ function setEdit(on){
   else{for(const sd of['L','R']){const v=$('#e'+sd).value,s=S[sd],e=s.eol,f=s.fin;if(v!==s.lines.join('\n')){snap();setText(sd,v);s.eol=e;s.fin=f;s.dirty=true}}render()}
   editing=on;$('#edit').hidden=!on;$('#view').hidden=on;$('#bEdit').textContent=on?'完成並比對':'編輯／貼上';$('#bEdit').classList.toggle('pri',on);
 }
+const busy=()=>{$('#stat').innerHTML='<b>讀取與比對中…</b>'};
+const later=()=>{busy();setTimeout(()=>{try{render()}catch(e){$('#stat').textContent='比對失敗：'+e.message}},30)};
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 async function clip(t){try{await navigator.clipboard.writeText(t);toast('已複製到剪貼簿')}catch(e){toast('瀏覽器不允許寫入剪貼簿')}}
 
@@ -384,7 +387,7 @@ document.addEventListener('click',e=>{
   else if(b&&b.classList.contains('cp'))merge(+b.dataset.h,b.dataset.d);
   else{const tr=e.target.closest('#grid tbody tr');if(tr&&+tr.dataset.h>=0){cur=+tr.dataset.h;mark()}}
 });
-for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else render();e.target.value=''});
+for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();busy();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else later();e.target.value=''});
 $('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
 $('#bEdit').onclick=()=>setEdit(!editing);$('#bUndo').onclick=doUndo;
 $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;render()};
@@ -407,9 +410,9 @@ window.addEventListener('dragenter',e=>{if(!$('#vText').hidden&&[...(e.dataTrans
 dz.addEventListener('dragover',e=>{e.preventDefault();side=e.clientX<innerWidth/2?'L':'R';$('#dzL').classList.toggle('hot',side==='L');$('#dzR').classList.toggle('hot',side==='R')});
 dz.addEventListener('dragleave',e=>{if(e.target===dz&&!e.relatedTarget)dz.classList.remove('on')});
 dz.addEventListener('drop',async e=>{
-  e.preventDefault();dz.classList.remove('on');const fs=[...e.dataTransfer.files];if(!fs.length)return;snap();
+  e.preventDefault();dz.classList.remove('on');const fs=[...e.dataTransfer.files];if(!fs.length)return;snap();busy();
   if(fs.length>1){await loadFile('L',fs[0]);await loadFile('R',fs[1])}else await loadFile(side,fs[0]);
-  if(editing)setEdit(true);else render();
+  if(editing)setEdit(true);else later();
 });
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
 
@@ -443,9 +446,48 @@ function renderDir(){
 $('#dt tbody').addEventListener('click',async e=>{
   const tr=e.target.closest('tr[data-i]');if(!tr)return;const it=DS.items[+tr.dataset.i];snap();
   await loadFile('L',it.l,it.l?'左：'+it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?'右：'+it.k:'（右側沒有此檔）');
-  if(editing)setEdit(false);tab('text');render();
+  if(editing)setEdit(false);tab('text');busy();later();
 });
 $('#fseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DS.f=b.dataset.f;$$('#fseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDir()};
+
+/* ---------- settings ---------- */
+const CK=[['chg','內容不同（底色）','#fdecec','#3a1d22'],['chgw','不同的字詞（標記）','#f4a7a7','#8a3540'],['orp','只在一側（底色）','#e6f0fb','#152c40'],['orpw','只在一側（小地圖）','#8fb8e6','#3b6e9c'],['eqx','僅空白／大小寫不同','#f6f6ee','#1b2120'],['teal','強調色（按鈕、目前差異）','#0b5d63','#4fb3b9']];
+const PRE=[
+  ['預設',{}],
+  ['Beyond Compare',{chg:'#ffe3e3',chgw:'#ff8a8a',orp:'#e3e9ff',orpw:'#8fa6ff',eqx:'#f3f3f3'}],
+  ['GitHub',{chg:'#fff8c5',chgw:'#f2cc60',orp:'#dafbe1',orpw:'#4ac26b',eqx:'#f6f8fa',teal:'#1f6feb'}],
+  ['高對比',{chg:'#ffd0d0',chgw:'#ff4d4d',orp:'#c9e1ff',orpw:'#2f7fff',eqx:'#fff1b8',teal:'#000000'}],
+  ['深色柔和',{chg:'#4a2128',chgw:'#a8404d',orp:'#1b3a55',orpw:'#3f7fbf',eqx:'#2a2a1f',teal:'#4fb3b9'}],
+];
+const origTheme=document.documentElement.dataset.theme||'';
+let set={theme:'',fs:13,tab:4,wrap:true,c:{}};
+try{Object.assign(set,JSON.parse(localStorage.getItem('cmp.set')||'{}'))}catch(e){}
+const isDark=()=>(set.theme||origTheme)?(set.theme||origTheme)==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+function applySet(save){
+  const r=document.documentElement;
+  if(set.theme)r.dataset.theme=set.theme;else if(origTheme)r.dataset.theme=origTheme;else delete r.dataset.theme;
+  r.style.setProperty('--fs',set.fs+'px');r.style.setProperty('--tab',set.tab);
+  document.body.classList.toggle('wrapoff',!set.wrap);
+  $('#custom').textContent=':root:root{'+Object.entries(set.c).filter(([k,v])=>/^#[0-9a-f]{6}$/i.test(v)&&CK.some(c=>c[0]===k)).map(([k,v])=>`--${k}:${v};`).join('')+'}';
+  if(save)try{localStorage.setItem('cmp.set',JSON.stringify(set))}catch(e){}
+}
+function fillSet(){
+  const d=isDark();
+  $('#colors').innerHTML=CK.map(([k,l,lt,dk])=>`<div class="row"><span><span class="sw" style="background:var(--${k})"></span>${l}</span><input type="color" data-c="${k}" value="${set.c[k]||(d?dk:lt)}"></div>`).join('');
+  $('#presets').innerHTML=PRE.map(([n,c],i)=>`<button class="btn" data-p="${i}">${c.chg?`<i style="background:${c.chg}"></i><i style="background:${c.orp}"></i>`:''}${n}</button>`).join('');
+  $('#oTheme').value=set.theme;$('#oFs').value=set.fs;$('#fsv').textContent=set.fs+'px';$('#oTab').value=set.tab;$('#oWrap').checked=set.wrap;
+}
+$('#bSet').onclick=()=>{fillSet();$('#dlg').showModal()};
+$('#dClose').onclick=$('#dOk').onclick=()=>$('#dlg').close();
+$('#dlg').addEventListener('close',()=>{if(!editing)drawMap()});
+$('#colors').addEventListener('input',e=>{const k=e.target.dataset.c;if(!k)return;set.c[k]=e.target.value;applySet(true)});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;set.c={...PRE[+b.dataset.p][1]};applySet(true);fillSet()});
+$('#oTheme').onchange=e=>{set.theme=e.target.value;applySet(true);fillSet()};
+$('#oFs').oninput=e=>{set.fs=+e.target.value;$('#fsv').textContent=set.fs+'px';applySet(true)};
+$('#oTab').onchange=e=>{set.tab=+e.target.value;applySet(true)};
+$('#oWrap').onchange=e=>{set.wrap=e.target.checked;applySet(true)};
+$('#dReset').onclick=()=>{set={theme:'',fs:13,tab:4,wrap:true,c:{}};applySet(true);fillSet()};
+applySet(false);
 
 /* ---------- tabs ---------- */
 function tab(t){const d=t==='folder';$('#vText').hidden=d;$('#vDir').hidden=!d;$('#tText').setAttribute('aria-selected',!d);$('#tDir').setAttribute('aria-selected',d);if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);if(!d&&!editing)drawMap()}
@@ -453,7 +495,6 @@ $('#tText').onclick=()=>tab('text');$('#tDir').onclick=()=>tab('folder');
 addEventListener('hashchange',()=>tab(location.hash==='#folder'?'folder':'text'));
 
 /* ---------- start ---------- */
-setText('L',$('#eL').value);setText('R',$('#eR').value);
 render();renderDir();tab(location.hash==='#folder'?'folder':'text');
 }
 </script>
