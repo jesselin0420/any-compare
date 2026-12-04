@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Any Compare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise desk instrument, quiet until something differs
+   IDEA: a proofreader's galley — two columns of copy, marks in the margin
+   PICTURE: the live side-by-side diff itself, with a margin map of every change
+   COLOUR and TYPE: white ground, ink, one deep teal; rose = changed, blue = one side only; Inter + JetBrains Mono
+   LAYOUT: slim header, toolbar, full-height two-pane grid with a minimap rail */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e3eaeb);--mute:light-dark(#6b737a,#8a9aa0);
+--rule:light-dark(#dfe3e6,#24343a);--panel:light-dark(#f4f6f7,#121c1f);--teal:light-dark(#0b5d63,#4fb3b9);
+--chg:light-dark(#fdecec,#3a1d22);--chgw:light-dark(#f4a7a7,#8a3540);
+--orp:light-dark(#e6f0fb,#152c40);--orpw:light-dark(#8fb8e6,#3b6e9c);
+--eqx:light-dark(#f6f6ee,#1b2120)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.btn{height:38px;padding:0 12px;border:1px solid var(--rule);background:var(--bg);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px;padding:14px max(2vw,12px) 0;border-bottom:2px solid var(--teal)}
+.top h1{font:400 26px/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 12px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal)}
+main{padding:0 max(2vw,12px) 16px}
+</style>
+<header class="top">
+  <h1>Any Compare</h1>
+  <nav class="tabs" role="tablist">
+    <button id="tText" role="tab" aria-selected="true">文字比對</button>
+    <button id="tDir" role="tab" aria-selected="false">資料夾比對</button>
+  </nav>
+</header>
+
+<main>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0}
+.bar .sep{width:1px;height:24px;background:var(--rule);margin:0 4px}
+.chk{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 6px;cursor:pointer;white-space:nowrap}
+.chk input{width:17px;height:17px;accent-color:var(--teal)}
+select.btn{padding-right:6px}
+#stat{margin-left:auto;color:var(--mute);white-space:nowrap}#stat b{color:var(--ink)}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 16px;height:max(420px,calc(100dvh - 190px))}
+#sc{overflow:auto;border:1px solid var(--rule);border-radius:6px 0 0 6px}
+#grid{width:100%;border-collapse:collapse;table-layout:fixed;font:13px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+col.cn{width:48px}col.cm{width:62px}
+#grid thead th{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--rule);font:14px/1.3 Inter,system-ui,sans-serif;text-align:left;padding:8px 10px;vertical-align:top}
+.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.hn b{display:block;overflow-wrap:anywhere}.hn span{color:var(--mute);font-size:13px}.hn i{font-style:normal;color:#fff;background:var(--teal);font-size:12px;padding:1px 6px;border-radius:3px;margin-left:6px}
+.hb{display:flex;gap:6px}.hb .btn{height:32px;padding:0 10px;font-size:13px}
+td.n{color:var(--mute);text-align:right;padding:0 8px;user-select:none;background:var(--panel);vertical-align:top}
+td.t{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 10px;vertical-align:top;tab-size:4}
+td.m{background:var(--panel);border-inline:1px solid var(--rule);text-align:center;vertical-align:top;padding:0}
+td.x{background:repeating-linear-gradient(135deg,var(--panel) 0 5px,transparent 5px 10px)}
+tr.t-chg td.t{background:var(--chg)}tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp)}
+tr.t-eqx td.t{background:var(--eqx)}
+tr.t-chg td.n,tr.t-del td.n,tr.t-ins td.n{color:var(--ink);font-weight:600}
+mark{background:var(--chgw);color:inherit;border-radius:2px}
+tr.cur td.n{background:var(--teal);color:#fff}
+tr.gap td{background:var(--panel);color:var(--mute);text-align:center;font:13px Inter,sans-serif;padding:3px;border-block:1px solid var(--rule)}
+.cp{width:26px;height:22px;margin:1px;border:1px solid var(--rule);background:var(--bg);border-radius:4px;cursor:pointer;font:13px/1 Inter,sans-serif;padding:0}
+.cp:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
+#map{position:relative;background:var(--panel);border:1px solid var(--rule);border-left:0;border-radius:0 6px 6px 0;cursor:pointer;overflow:hidden}
+.mk{position:absolute;left:3px;right:3px;min-height:3px;background:var(--chgw)}.mk.o{background:var(--orpw)}.mk.c{background:var(--teal)}
+.vp{position:absolute;left:0;right:0;border:1.5px solid var(--ink);opacity:.35;pointer-events:none}
+#edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:max(420px,calc(100dvh - 190px))}
+#edit[hidden],.view[hidden]{display:none}
+#edit label{display:grid;grid-template-rows:auto 1fr;gap:4px;font-weight:500}
+#edit textarea{font:13px/1.55 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--rule);border-radius:6px;padding:10px;background:var(--bg);resize:none;white-space:pre;overflow:auto;tab-size:4}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:13px;padding-top:8px}
+.lg{display:inline-flex;align-items:center;gap:6px}.lg::before{content:"";width:14px;height:14px;border-radius:3px;background:var(--c)}
+@media(max-width:600px){col.cn{width:32px}col.cm{width:30px}td.n{padding:0 4px}td.t{padding:0 5px}.cp{width:24px;display:block;margin:1px auto}#edit{grid-template-columns:1fr}#edit textarea{font-size:16px}#stat{margin-left:0;width:100%}}
+</style>
+<section id="vText">
+  <div class="bar">
+    <button class="btn" id="bPrev" title="上一個差異 (Alt+↑)">↑ 上一個</button>
+    <button class="btn" id="bNext" title="下一個差異 (Alt+↓)">↓ 下一個</button>
+    <span class="sep"></span>
+    <button class="btn" id="bEdit">編輯／貼上</button>
+    <button class="btn" id="bSwap" title="左右互換">⇄ 交換</button>
+    <button class="btn" id="bUndo" title="復原 (Ctrl+Z)" disabled>↶ 復原</button>
+    <span class="sep"></span>
+    <label class="chk"><input type="checkbox" id="cWs">忽略空白</label>
+    <label class="chk"><input type="checkbox" id="cCs">忽略大小寫</label>
+    <label class="chk"><input type="checkbox" id="cOnly">只顯示差異</label>
+    <select class="btn" id="sEnc" title="檔案編碼">
+      <option value="utf-8">UTF-8</option><option value="big5">Big5</option><option value="gbk">GBK</option>
+      <option value="shift_jis">Shift-JIS</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1252">Latin-1</option>
+    </select>
+    <span id="stat"></span>
+  </div>
+  <div class="view" id="view"><div id="sc"><table id="grid"></table></div><div id="map"></div></div>
+  <div id="edit" hidden>
+    <label>左側<textarea id="eL" spellcheck="false">#!/bin/sh
+# wifi_connect.sh — connect to AP and set static IP
+IFACE=wlan0
+SSID="Office-AP"
+PSK="changeme"
+IP=192.168.1.50
+GW=192.168.1.1
+
+log() {
+    echo "[wifi] $*"
+}
+
+log "bring up $IFACE"
+ifconfig $IFACE up
+sleep 1
+
+cat > /tmp/wpa.conf <<EOF
+ctrl_interface=/var/run/wpa_supplicant
+network={
+    ssid="$SSID"
+    psk="$PSK"
+}
+EOF
+
+wpa_supplicant -B -i $IFACE -c /tmp/wpa.conf
+sleep 3
+ifconfig $IFACE $IP netmask 255.255.255.0
+route add default gw $GW
+log "done"
+</textarea></label>
+    <label>右側<textarea id="eR" spellcheck="false">#!/bin/sh
+# wifi_connect.sh — connect to AP, set static IP, enable ADB over WiFi
+IFACE=wlan0
+SSID="Office-AP"
+PSK="changeme"
+IP=192.168.1.60
+GW=192.168.1.1
+ADB_PORT=5555
+
+log() {
+    echo "[wifi] $(date +%T) $*"
+}
+
+log "bring up $IFACE"
+ifconfig  $IFACE up
+sleep 1
+
+cat > /tmp/wpa.conf <<EOF
+ctrl_interface=/var/run/wpa_supplicant
+network={
+    ssid="$SSID"
+    psk="$PSK"
+    key_mgmt=WPA-PSK
+}
+EOF
+
+wpa_supplicant -B -i $IFACE -c /tmp/wpa.conf
+for i in 1 2 3 4 5; do
+    iw dev $IFACE link | grep -q Connected && break
+    sleep 1
+done
+ifconfig $IFACE $IP netmask 255.255.255.0
+route add default gw $GW
+echo "nameserver $GW" > /etc/resolv.conf
+
+setprop service.adb.tcp.port $ADB_PORT
+stop adbd; start adbd
+log "done"
+</textarea></label>
+  </div>
+  <div class="foot">
+    <span class="lg" style="--c:var(--chg)">內容不同</span>
+    <span class="lg" style="--c:var(--orp)">只在一側</span>
+    <span class="lg" style="--c:var(--eqx)">僅空白／大小寫不同</span>
+    <span>拖放檔案到左半或右半即可載入；一次拖兩個檔案會分別放左右。中間的 → ← 把該區塊複製到另一側。</span>
+    <span>預載的是範例內容（兩版 wifi 腳本）。</span>
+  </div>
+</section>
+
+<style>
+#vDir[hidden]{display:none}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0}
+.pk{border:1px dashed var(--rule);border-radius:8px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pk b{display:block}.pk span{color:var(--mute);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:0 12px;height:36px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+#dt{width:100%;border-collapse:collapse;font-size:14px}
+#dt th{text-align:left;font-weight:600;padding:8px;border-bottom:2px solid var(--rule);background:var(--panel);position:sticky;top:0}
+#dt td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+#dt tbody tr{cursor:pointer}#dt tbody tr:hover td{background:var(--panel)}
+#dt .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#dt .dt{white-space:nowrap;color:var(--mute)}
+#dt .p{overflow-wrap:anywhere}#dt .p span{color:var(--mute)}
+.bd{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;white-space:nowrap;background:var(--panel)}
+.s-diff .bd{background:var(--chgw)}.s-l .bd,.s-r .bd{background:var(--orpw)}.s-same .bd{color:var(--mute)}
+.s-diff td.p{background:var(--chg)}.s-l td.p,.s-r td.p{background:var(--orp)}
+.dwrap{max-height:max(380px,calc(100dvh - 300px));overflow:auto;border:1px solid var(--rule);border-radius:6px}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+@media(max-width:600px){.pick{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}#dt td{border:0}}
+</style>
+<section id="vDir" hidden>
+  <div class="pick">
+    <div class="pk"><div><b>左資料夾</b><span id="nL">尚未選擇</span></div><button class="btn pri" data-pick="L">選擇資料夾</button></div>
+    <div class="pk"><div><b>右資料夾</b><span id="nR">尚未選擇</span></div><button class="btn pri" data-pick="R">選擇資料夾</button></div>
+  </div>
+  <div class="bar">
+    <div class="seg" id="fseg">
+      <button data-f="all" aria-pressed="true">全部</button><button data-f="dif" aria-pressed="false">差異</button><button data-f="same" aria-pressed="false">相同</button>
+    </div>
+    <span id="dstat"></span>
+  </div>
+  <div class="dwrap"><table id="dt" class="stack"><thead><tr><th>路徑</th><th>左大小</th><th>左修改時間</th><th>狀態</th><th>右大小</th><th>右修改時間</th></tr></thead><tbody></tbody></table></div>
+  <div class="foot"><span>內容逐位元組比對。點任一列即在「文字比對」中開啟該檔案。</span></div>
+</section>
+</main>
+
+<style>
+#drop{position:fixed;inset:0;display:none;grid-template-columns:1fr 1fr;gap:12px;padding:24px;background:color-mix(in srgb,var(--bg) 82%,transparent);z-index:50}
+#drop.on{display:grid}#drop div{border:3px dashed var(--teal);border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:600;color:var(--teal);pointer-events:none}
+#drop div.hot{background:color-mix(in srgb,var(--teal) 14%,transparent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
+<div id="toast"></div>
+<input type="file" id="fL" hidden><input type="file" id="fR" hidden>
+<input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let opt={ws:false,cs:false,only:false,enc:'utf-8'};
+try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
+const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
+const mk=n=>({name:n,lines:[],eol:'\n',fin:true,buf:null,dirty:false,bin:false});
+const S={L:mk('wifi_connect.sh（v1）'),R:mk('wifi_connect.sh（v2）')};
+let rows=[],hunks=[],cur=-1,undo=[],editing=false;
+
+/* ---------- Myers diff ---------- */
+function core(A,B){
+  const n=A.length,m=B.length,ops=[];
+  if(!n){for(let j=0;j<m;j++)ops.push([2,-1,j]);return ops}
+  if(!m){for(let i=0;i<n;i++)ops.push([1,i,-1]);return ops}
+  const max=n+m,off=max+1,v=new Int32Array(2*max+3),tr=[];let D=0;
+  outer:for(let d=0;d<=max;d++){
+    tr.push(v.slice(off-d-1,off+d+2));
+    for(let k=-d;k<=d;k+=2){
+      let x=(k===-d||(k!==d&&v[off+k-1]<v[off+k+1]))?v[off+k+1]:v[off+k-1]+1,y=x-k;
+      while(x<n&&y<m&&A[x]===B[y]){x++;y++}
+      v[off+k]=x;if(x>=n&&y>=m){D=d;break outer}
+    }
+  }
+  let x=n,y=m;
+  for(let d=D;d>0;d--){
+    const w=tr[d],o=d+1,k=x-y,pk=(k===-d||(k!==d&&w[o+k-1]<w[o+k+1]))?k+1:k-1,px=w[o+pk],py=px-pk;
+    while(x>px&&y>py){x--;y--;ops.push([0,x,y])}
+    if(x===px){y--;ops.push([2,-1,y])}else{x--;ops.push([1,x,-1])}
+  }
+  while(x>0&&y>0){x--;y--;ops.push([0,x,y])}
+  return ops.reverse();
+}
+function diff(a,b){
+  let s=0;while(s<a.length&&s<b.length&&a[s]===b[s])s++;
+  let ea=a.length,eb=b.length;while(ea>s&&eb>s&&a[ea-1]===b[eb-1]){ea--;eb--}
+  const out=[];for(let i=0;i<s;i++)out.push([0,i,i]);
+  for(const [o,i,j] of core(a.slice(s,ea),b.slice(s,eb)))out.push([o,i<0?-1:i+s,j<0?-1:j+s]);
+  for(let i=ea,j=eb;i<a.length;i++,j++)out.push([0,i,j]);
+  return out;
+}
+
+/* ---------- text model ---------- */
+function setText(sd,t){const s=S[sd];s.eol=/\r\n/.test(t)?'\r\n':'\n';s.fin=/[\r\n]$/.test(t);const ls=t.split(/\r\n|\r|\n/);if(s.fin)ls.pop();s.lines=ls}
+const getText=sd=>{const s=S[sd];return s.lines.join(s.eol)+(s.fin&&s.lines.length?s.eol:'')};
+function decode(buf){
+  const u=new Uint8Array(buf);let e=opt.enc;
+  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)e='utf-8';else if(u[0]===0xFF&&u[1]===0xFE)e='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)e='utf-16be';
+  try{return new TextDecoder(e).decode(u)}catch(x){return new TextDecoder().decode(u)}
+}
+async function loadFile(sd,f,label){
+  const s=S[sd];
+  if(!f){Object.assign(s,mk(label||'（無此檔案）'));return}
+  s.buf=await f.arrayBuffer();s.name=label||f.name;
+  const t=decode(s.buf);s.bin=t.slice(0,8000).includes('\u0000');setText(sd,t);s.dirty=false;
+  if(s.bin)toast(s.name+' 看起來是二進位檔');
+}
+const key=s=>{let t=s;if(opt.ws)t=t.replace(/\s+/g,' ').trim();if(opt.cs)t=t.toLowerCase();return t};
+const TK=/\s+|[A-Za-z0-9_]+|[^\s]/gu;
+function inline(a,b){
+  if(a.length+b.length>6000)return[esc(a),esc(b)];
+  const ta=a.match(TK)||[],tb=b.match(TK)||[],kf=t=>/^\s+$/.test(t)&&opt.ws?' ':opt.cs?t.toLowerCase():t;
+  let L='',R='',ml='',mr='';
+  const fl=()=>{if(ml){L+='<mark>'+esc(ml)+'</mark>';ml=''}if(mr){R+='<mark>'+esc(mr)+'</mark>';mr=''}};
+  for(const [o,i,j] of diff(ta.map(kf),tb.map(kf))){if(o===0){fl();L+=esc(ta[i]);R+=esc(tb[j])}else if(o===1)ml+=ta[i];else mr+=tb[j]}
+  fl();return[L,R];
+}
+function compute(){
+  const a=S.L.lines,b=S.R.lines;rows=[];hunks=[];let dl=[],il=[],ca=0,cb=0;
+  const flush=()=>{
+    if(!dl.length&&!il.length)return;
+    const h=hunks.length,n=Math.max(dl.length,il.length);
+    hunks.push({ls:ca,le:ca+dl.length,rs:cb,re:cb+il.length,o:!(dl.length&&il.length)});
+    for(let k=0;k<n;k++){const l=k<dl.length?dl[k]:null,r=k<il.length?il[k]:null;rows.push({t:l!=null&&r!=null?'chg':l!=null?'del':'ins',l,r,h,first:k===0})}
+    ca+=dl.length;cb+=il.length;dl=[];il=[];
+  };
+  for(const [o,i,j] of diff(a.map(key),b.map(key))){
+    if(o===0){flush();rows.push({t:a[i]===b[j]?'eq':'eqx',l:i,r:j,h:-1});ca=i+1;cb=j+1}
+    else if(o===1)dl.push(i);else il.push(j);
+  }
+  flush();
+}
+const head=sd=>{const s=S[sd];return`<div class="hd"><div class="hn"><b>${esc(s.name)}${s.dirty?'<i>已修改</i>':''}</b><span>${s.lines.length} 行 · ${s.eol==='\r\n'?'CRLF':'LF'}${s.bin?' · 二進位':''}</span></div><div class="hb"><button class="btn" data-act="open" data-s="${sd}">開啟…</button><button class="btn" data-act="copy" data-s="${sd}">複製全文</button></div></div>`};
+
+function render(keepCur){
+  compute();
+  const a=S.L.lines,b=S.R.lines,N=rows.length,keep=new Uint8Array(N);
+  if(opt.only){rows.forEach((r,i)=>{if(r.t!=='eq')for(let k=Math.max(0,i-3);k<=Math.min(N-1,i+3);k++)keep[k]=1})}else keep.fill(1);
+  let h=`<colgroup><col class="cn"><col><col class="cm"><col class="cn"><col></colgroup><thead><tr><th colspan="2">${head('L')}</th><th></th><th colspan="2">${head('R')}</th></tr></thead><tbody>`,gap=0;
+  const gapRow=()=>{if(gap){h+=`<tr class="gap"><td colspan="5">⋯ 隱藏 ${gap} 行相同內容</td></tr>`;gap=0}};
+  rows.forEach((r,i)=>{
+    if(!keep[i]){gap++;return}gapRow();
+    let lt=r.l!=null?esc(a[r.l]):'',rt=r.r!=null?esc(b[r.r]):'';
+    if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
+    const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button><button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button>`:'';
+    h+=`<tr class="t-${r.t}" data-h="${r.h}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td><td class="n">${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}">${rt}</td></tr>`;
+  });
+  gapRow();
+  if(!N)h+=`<tr class="gap"><td colspan="5">兩側都是空的，按「開啟…」或拖放檔案進來</td></tr>`;
+  $('#grid').innerHTML=h+'</tbody>';
+  const ex=rows.some(r=>r.t==='eqx');
+  $('#stat').innerHTML=hunks.length?`<b>${hunks.length}</b> 處差異${cur>=0&&keepCur?'':''}`:`<b>內容相同</b>${ex?'（僅空白或大小寫不同）':''}`;
+  if(!keepCur)cur=-1;if(cur>=hunks.length)cur=hunks.length-1;
+  mark();drawMap();$('#bUndo').disabled=!undo.length;
+}
+function mark(){
+  $$('#grid tr.cur').forEach(x=>x.classList.remove('cur'));
+  if(cur>=0)$$(`#grid tr[data-h="${cur}"]`).forEach(x=>x.classList.add('cur'));
+  $$('#map .mk').forEach((m,i)=>m.classList.toggle('c',i===cur));
+  if(cur>=0)$('#stat').innerHTML=`第 <b>${cur+1}</b> / ${hunks.length} 處差異`;
+}
+function drawMap(){
+  const g=$('#grid'),H=g.offsetHeight||1;let s='';
+  hunks.forEach((hk,i)=>{const tr=$$(`#grid tr[data-h="${i}"]`);if(!tr.length)return;const t=tr[0].offsetTop,b=tr[tr.length-1].offsetTop+tr[tr.length-1].offsetHeight;s+=`<div class="mk${hk.o?' o':''}${i===cur?' c':''}" style="top:${t/H*100}%;height:${(b-t)/H*100}%"></div>`});
+  $('#map').innerHTML=s+'<div class="vp"></div>';vp();
+}
+function vp(){const sc=$('#sc'),v=$('#map .vp');if(!v)return;const H=sc.scrollHeight||1;v.style.top=sc.scrollTop/H*100+'%';v.style.height=Math.min(100,sc.clientHeight/H*100)+'%'}
+function go(i){
+  if(!hunks.length){toast('沒有差異');return}
+  cur=(i+hunks.length)%hunks.length;mark();
+  const tr=$(`#grid tr[data-h="${cur}"]`),sc=$('#sc');
+  if(tr)sc.scrollTo({top:tr.offsetTop-sc.clientHeight/2+tr.offsetHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+function next(d){
+  if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=$(`#grid tr[data-h="${k}"]`);return t&&t.offsetTop>top+40});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
+}
+const snap=()=>{undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
+function merge(h,to){
+  const k=hunks[h];if(!k)return;snap();
+  if(to==='R')S.R.lines.splice(k.rs,k.re-k.rs,...S.L.lines.slice(k.ls,k.le));else S.L.lines.splice(k.ls,k.le-k.ls,...S.R.lines.slice(k.rs,k.re));
+  S[to].dirty=true;cur=Math.min(h,hunks.length-2);render(true);if(cur>=0)go(cur);
+}
+function doUndo(){const u=undo.pop();if(!u)return;S.L.lines=u.L;S.R.lines=u.R;S.L.dirty=u.dl;S.R.dirty=u.dr;render(true)}
+function setEdit(on){
+  if(on){$('#eL').value=S.L.lines.join('\n');$('#eR').value=S.R.lines.join('\n')}
+  else{for(const sd of['L','R']){const v=$('#e'+sd).value,s=S[sd],e=s.eol,f=s.fin;if(v!==s.lines.join('\n')){snap();setText(sd,v);s.eol=e;s.fin=f;s.dirty=true}}render()}
+  editing=on;$('#edit').hidden=!on;$('#view').hidden=on;$('#bEdit').textContent=on?'完成並比對':'編輯／貼上';$('#bEdit').classList.toggle('pri',on);
+}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+async function clip(t){try{await navigator.clipboard.writeText(t);toast('已複製到剪貼簿')}catch(e){toast('瀏覽器不允許寫入剪貼簿')}}
+
+/* ---------- text events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b&&b.dataset.act==='open')$('#f'+b.dataset.s).click();
+  else if(b&&b.dataset.act==='copy')clip(getText(b.dataset.s));
+  else if(b&&b.classList.contains('cp'))merge(+b.dataset.h,b.dataset.d);
+  else{const tr=e.target.closest('#grid tbody tr');if(tr&&+tr.dataset.h>=0){cur=+tr.dataset.h;mark()}}
+});
+for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else render();e.target.value=''});
+$('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
+$('#bEdit').onclick=()=>setEdit(!editing);$('#bUndo').onclick=doUndo;
+$('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;render()};
+const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();render()}};
+bind('cWs','ws');bind('cCs','cs');bind('cOnly','only');
+$('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(s.buf))}if(editing)setEdit(true);else render()};
+$('#sc').addEventListener('scroll',vp,{passive:true});
+$('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=$('#sc');sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
+const ro=new ResizeObserver(()=>{if(!editing)drawMap()});ro.observe($('#sc'));
+document.addEventListener('keydown',e=>{
+  const inField=/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName);
+  if((e.altKey&&e.key==='ArrowDown')||(e.key==='F8'&&!e.shiftKey)){e.preventDefault();next(1)}
+  else if((e.altKey&&e.key==='ArrowUp')||(e.key==='F8'&&e.shiftKey)){e.preventDefault();next(-1)}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!inField&&!$('#vText').hidden){e.preventDefault();doUndo()}
+});
+
+/* ---------- drag & drop ---------- */
+const dz=$('#drop');let side='L';
+window.addEventListener('dragenter',e=>{if(!$('#vText').hidden&&[...(e.dataTransfer?.types||[])].includes('Files'))dz.classList.add('on')});
+dz.addEventListener('dragover',e=>{e.preventDefault();side=e.clientX<innerWidth/2?'L':'R';$('#dzL').classList.toggle('hot',side==='L');$('#dzR').classList.toggle('hot',side==='R')});
+dz.addEventListener('dragleave',e=>{if(e.target===dz&&!e.relatedTarget)dz.classList.remove('on')});
+dz.addEventListener('drop',async e=>{
+  e.preventDefault();dz.classList.remove('on');const fs=[...e.dataTransfer.files];if(!fs.length)return;snap();
+  if(fs.length>1){await loadFile('L',fs[0]);await loadFile('R',fs[1])}else await loadFile(side,fs[0]);
+  if(editing)setEdit(true);else render();
+});
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+
+/* ---------- folder compare ---------- */
+const DS={L:new Map,R:new Map,items:[],f:'all',tok:0};
+const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+const fdt=f=>f?new Date(f.lastModified).toLocaleString('zh-TW',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const LBL={same:'相同',diff:'不同',l:'只在左',r:'只在右',wait:'比對中…'};
+$$('[data-pick]').forEach(b=>b.onclick=()=>$('#d'+b.dataset.pick).click());
+for(const sd of['L','R'])$('#d'+sd).addEventListener('change',e=>{
+  const fs=[...e.target.files];if(!fs.length)return;const m=new Map;let root='';
+  for(const f of fs){const p=(f.webkitRelativePath||f.name).split('/');root=p[0];m.set(p.length>1?p.slice(1).join('/'):p[0],f)}
+  DS[sd]=m;$('#n'+sd).textContent=`${root}（${m.size} 個檔案）`;e.target.value='';compareDirs();
+});
+function compareDirs(){
+  const ks=[...new Set([...DS.L.keys(),...DS.R.keys()])].sort((a,b)=>a.localeCompare(b));
+  DS.items=ks.map(k=>{const l=DS.L.get(k),r=DS.R.get(k);return{k,l,r,s:!l?'r':!r?'l':l.size!==r.size?'diff':'wait'}});
+  renderDir();checkAll();
+}
+async function same(a,b){const C=4<<20;for(let o=0;o<a.size;o+=C){const[x,y]=await Promise.all([a.slice(o,o+C).arrayBuffer(),b.slice(o,o+C).arrayBuffer()]);const u=new Uint8Array(x),v=new Uint8Array(y);for(let i=0;i<u.length;i++)if(u[i]!==v[i])return false}return true}
+let rq=0;const req=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;renderDir()})};
+async function checkAll(){const t=++DS.tok;for(const it of DS.items){if(DS.tok!==t)return;if(it.s!=='wait')continue;try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){it.s='diff'}req()}}
+function renderDir(){
+  const c={same:0,diff:0,l:0,r:0,wait:0};DS.items.forEach(i=>c[i.s]++);
+  $('#dstat').textContent=DS.items.length?`共 ${DS.items.length} 個檔案 · 不同 ${c.diff} · 只在左 ${c.l} · 只在右 ${c.r} · 相同 ${c.same}${c.wait?` · 比對中 ${c.wait}`:''}`:'';
+  const show=DS.items.map((it,i)=>[it,i]).filter(([it])=>DS.f==='all'||(DS.f==='same'?it.s==='same':it.s!=='same'));
+  const tb=$('#dt tbody');
+  if(!DS.items.length){tb.innerHTML=`<tr><td colspan="6" class="empty">選擇左右兩個資料夾後，這裡會列出所有檔案與比對結果。</td></tr>`;return}
+  tb.innerHTML=show.map(([it,i])=>{const p=it.k.lastIndexOf('/');return`<tr class="s-${it.s}" data-i="${i}"><td class="p">${p>=0?`<span>${esc(it.k.slice(0,p+1))}</span>`:''}${esc(it.k.slice(p+1))}</td><td class="num">${fmt(it.l?.size)}</td><td class="dt">${fdt(it.l)}</td><td><span class="bd">${LBL[it.s]}</span></td><td class="num">${fmt(it.r?.size)}</td><td class="dt">${fdt(it.r)}</td></tr>`}).join('')||`<tr><td colspan="6" class="empty">這個篩選條件下沒有檔案。</td></tr>`;
+}
+$('#dt tbody').addEventListener('click',async e=>{
+  const tr=e.target.closest('tr[data-i]');if(!tr)return;const it=DS.items[+tr.dataset.i];snap();
+  await loadFile('L',it.l,it.l?'左：'+it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?'右：'+it.k:'（右側沒有此檔）');
+  if(editing)setEdit(false);tab('text');render();
+});
+$('#fseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DS.f=b.dataset.f;$$('#fseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDir()};
+
+/* ---------- tabs ---------- */
+function tab(t){const d=t==='folder';$('#vText').hidden=d;$('#vDir').hidden=!d;$('#tText').setAttribute('aria-selected',!d);$('#tDir').setAttribute('aria-selected',d);if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);if(!d&&!editing)drawMap()}
+$('#tText').onclick=()=>tab('text');$('#tDir').onclick=()=>tab('folder');
+addEventListener('hashchange',()=>tab(location.hash==='#folder'?'folder':'text'));
+
+/* ---------- start ---------- */
+setText('L',$('#eL').value);setText('R',$('#eR').value);
+render();renderDir();tab(location.hash==='#folder'?'folder':'text');
+}
+</script>
+</body>
+</html>
