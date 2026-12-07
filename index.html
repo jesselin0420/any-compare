@@ -43,6 +43,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .view{display:grid;min-height:0}
 #vText{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 #vDir{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+#vDir>.tb{grid-row:1}#vDir>.note{grid-row:2}#vDir>.pb{grid-row:3}#vDir>.dwrap{grid-row:4}#vDir>.sb{grid-row:5}
 .note{padding:6px 10px;background:light-dark(#fff6d6,#3a3214);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.note code{font-family:var(--mono);background:var(--bg);padding:0 4px;border:1px solid var(--rule)}.note .btn{height:24px;margin-left:auto}
 .tb{display:flex;flex-wrap:wrap;gap:1px;padding:4px 6px;background:var(--chrome);border-bottom:1px solid var(--rule)}
 .tbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:50px;height:48px;padding:2px 6px;border:1px solid transparent;border-radius:3px;background:none;cursor:pointer;font-size:12px;white-space:nowrap}
@@ -289,7 +290,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v2.2 · 2026-12-07';
+const VER='v2.3 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -519,152 +520,209 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!inField){e.preventDefault();doUndo()}
 });
 
-/* ---------- folder compare ---------- */
+/* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
 const DEFEX='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
-const DS={L:new Map,R:new Map,rawL:new Map,rawR:new Map,items:[],f:'all',tok:0,tree:{n:'',p:'',d:new Map,f:[]},closed:new Set,dl:[],rows:[],ids:[],sel:null,mode:'quick',ex:DEFEX};
+const DS={f:'all',sel:null,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
 try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex}catch(e){}
 const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex}))}catch(e){}};
 const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const DTF=new Intl.DateTimeFormat('zh-TW',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 const fdt=f=>f?DTF.format(f.lastModified):'';
-const LBL={same:'相同',diff:'不同',l:'只在左',r:'只在右',wait:'比對中…'};
+const LBL={same:'相同',diff:'不同',l:'只在左',r:'只在右',wait:'比對中…',scan:'掃描中…'};
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const nf=n=>n.toLocaleString('en-US');
 let exRe=null;
 function buildEx(){const ps=DS.ex.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);exRe=ps.length?new RegExp('^(?:'+ps.map(p=>p.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')).join('|')+')$','i'):null}
 const excluded=name=>exRe&&exRe.test(name);
 const keepPath=k=>!exRe||!k.split('/').some(excluded);
 buildEx();
-/* reading: limited concurrency, unreadable items are skipped instead of failing the whole folder */
 let fsActive=0;const fsWait=[];
-async function lim(fn){while(fsActive>=12)await new Promise(r=>fsWait.push(r));fsActive++;try{return await fn()}finally{fsActive--;fsWait.shift()?.()}}
-let rdCount=0,rdErr=0,rdT=0;
-const prog=sd=>{const t=performance.now();if(t-rdT>150){rdT=t;$('#sbD'+sd).textContent=`讀取中… ${rdCount} 個檔案${rdErr?`，略過 ${rdErr} 個`:''}`}};
-/* 1) File System Access handles (Chrome/Edge: folder picker and drag & drop) */
-async function walkH(dir,pre,m,sd){
-  const tasks=[];
-  for await(const [name,h] of dir.entries()){
-    if(excluded(name))continue;
-    if(h.kind==='file')tasks.push(lim(()=>h.getFile()).then(f=>{m.set(pre+name,f);rdCount++;prog(sd)},err=>{rdErr++;console.warn('skip',pre+name,err)}));
-    else tasks.push(walkH(h,pre+name+'/',m,sd).catch(err=>{rdErr++;console.warn('skip',pre+name,err)}));
-  }
-  await Promise.all(tasks);
+async function lim(fn){while(fsActive>=16)await new Promise(r=>fsWait.push(r));fsActive++;try{return await fn()}finally{fsActive--;fsWait.shift()?.()}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dirOf=k=>{const i=k.lastIndexOf('/');return i<0?'':k.slice(0,i)};
+
+/* model */
+const newSide=()=>({name:'',files:new Map,dirs:new Set(['']),scanned:new Set,done:true,loaded:false,q:[],qi:0,pq:[],busy:0,count:0,dcount:0,err:0,skip:0,cur:'',src:null,gen:0,t0:0,t1:0});
+const M={L:newSide(),R:newSide()};
+let IT=new Map,ROOT,metaQ=[],cmpQ=[],cmpI=0,ixc=0;
+const newNode=(n,p)=>({n,p,d:new Map,f:[]});
+function resetTree(){IT=new Map;ROOT=newNode('','');DS.nodes=new Map([['',ROOT]]);DS.byIx=[];ixc=0;metaQ=[];cmpQ=[];cmpI=0}
+resetTree();
+function ensureDir(p){
+  let nd=DS.nodes.get(p);if(nd)return nd;
+  const par=ensureDir(dirOf(p)),name=p.slice(p.lastIndexOf('/')+1);
+  nd=newNode(name,p);par.d.set(name,nd);DS.nodes.set(p,nd);if(DS.expandAll)DS.open.add(p);return nd;
 }
-async function loadHandles(sd,hs){
-  $('#sbD'+sd).textContent='讀取中…';rdCount=0;rdErr=0;const m=new Map;let root;
-  if(hs.length===1&&hs[0].kind==='directory'){root=hs[0].name;await walkH(hs[0],'',m,sd)}
-  else{root=`${hs.length} 個項目`;for(const h of hs){try{if(h.kind==='file'){m.set(h.name,await h.getFile());rdCount++}else if(!excluded(h.name))await walkH(h,h.name+'/',m,sd)}catch(err){rdErr++}}}
-  setSide(sd,m,root,rdErr,0);
+/* is directory D known to be missing (or fully listed) on side X? */
+function settled(X,D){const m=M[X];if(m.done)return true;let p=D;while(!m.dirs.has(p))p=dirOf(p);return m.scanned.has(p)}
+function upd(it){
+  if(it.l&&it.r){if(it.s!=='same'&&it.s!=='diff'&&it.s!=='wait'){it.s='wait';metaQ.push(it);kick()}}
+  else{const X=it.l?'R':'L';it.s=settled(X,dirOf(it.k))?(it.l?'l':'r'):'scan'}
 }
-/* 2) legacy entries (fallback for drag & drop) */
-const getFile=en=>lim(()=>new Promise((res,rej)=>en.file(res,rej)));
-async function readDir(en){const rd=en.createReader(),all=[];for(;;){const b=await lim(()=>new Promise((res,rej)=>rd.readEntries(res,rej)));if(!b.length)return all;all.push(...b)}}
-async function walkE(en,pre,m,sd){
-  if(excluded(en.name))return;
-  try{
-    if(en.isFile){m.set(pre+en.name,await getFile(en));rdCount++}
-    else if(en.isDirectory){const kids=await readDir(en);await Promise.all(kids.map(c=>walkE(c,pre+en.name+'/',m,sd)))}
-  }catch(err){rdErr++;console.warn('skip',pre+en.name,err)}
-  prog(sd);
+function addFile(X,k,f){
+  M[X].files.set(k,f);let it=IT.get(k);
+  if(!it){it={k,ix:ixc++,l:null,r:null,s:'scan'};IT.set(k,it);DS.byIx[it.ix]=it;ensureDir(dirOf(k)).f.push(it)}
+  it[X==='L'?'l':'r']=f;it.fl=null;upd(it);
 }
-async function loadEntries(sd,en){
-  $('#sbD'+sd).textContent='讀取中…';rdCount=0;rdErr=0;const m=new Map;let root;
-  if(en.length===1&&en[0].isDirectory){root=en[0].name;const kids=await readDir(en[0]);await Promise.all(kids.map(c=>walkE(c,'',m,sd)))}
-  else{root=`${en.length} 個項目`;await Promise.all(en.map(x=>walkE(x,'',m,sd)))}
-  if(!m.size&&rdErr&&location.protocol==='file:'){$('#sbD'+sd).textContent='用 file:// 開啟時 Chrome 不允許拖放讀取資料夾，請改用資料夾按鈕，或用本機伺服器開啟（見上方提示）';$('#fileNote').hidden=false;return}
-  setSide(sd,m,root,rdErr,0);
+function resolvePending(){for(const it of IT.values())if(it.s==='scan')upd(it)}
+
+/* sources: File System Access handles ('h'), legacy entries ('e'), a virtual root of dropped items ('v') */
+async function listDir(t){
+  if(t.kind==='v')return t.ref;
+  if(t.kind==='h'){const out=[];await lim(async()=>{for await(const [name,h] of t.ref.entries())out.push({name,dir:h.kind==='directory',ref:h,kind:'h'})});return out}
+  const rd=t.ref.createReader(),out=[];
+  for(;;){const b=await lim(()=>new Promise((res,rej)=>rd.readEntries(res,rej)));if(!b.length)return out;for(const en of b)out.push({name:en.name,dir:en.isDirectory,ref:en,kind:'e'})}
 }
-/* 3) <input webkitdirectory> (last resort) */
-for(const sd of['L','R'])$('#d'+sd).addEventListener('change',e=>{
-  const fl=e.target.files;if(!fl.length)return;$('#sbD'+sd).textContent=`整理中… ${fl.length} 個檔案`;
-  setTimeout(()=>{const m=new Map;let root='';
-    for(const f of fl){const rel=f.webkitRelativePath||f.name,i=rel.indexOf('/');if(i>=0){root=rel.slice(0,i);const k=rel.slice(i+1);if(keepPath(k))m.set(k,f)}else m.set(rel,f)}
-    const sk=fl.length-m.size;e.target.value='';setSide(sd,m,root,0,sk)},20);
-});
-const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-async function pickDir(sd){
-  /* inside an embedded/sandboxed frame the picker is refused and the click's user activation is lost, so go straight to the input */
+const readFile=c=>lim(()=>c.kind==='h'?c.ref.getFile():new Promise((res,rej)=>c.ref.file(res,rej)));
+function startScan(X,src){
+  const gen=(M[X].gen||0)+1,m=M[X]=newSide();m.gen=gen;m.src=src;m.name=src.name;m.done=false;m.loaded=true;m.t0=performance.now();
+  DS.stopped=false;rebuild();
+  m.q=[{p:'',ref:src.ref,kind:src.kind}];
+  const worker=async()=>{
+    for(;;){
+      if(m.gen!==gen||M[X]!==m)return;
+      let t=null;while(m.pq.length){const x=m.pq.shift();if(!x.taken){t=x;break}}
+      if(!t)while(m.qi<m.q.length){const x=m.q[m.qi++];if(!x.taken){t=x;break}}
+      if(!t){if(m.busy===0)return;await sleep(15);continue}
+      t.taken=true;m.busy++;m.cur=t.p;
+      try{
+        const kids=await listDir(t),files=[];
+        for(const c of kids){
+          if(excluded(c.name)){m.skip++;continue}
+          const cp=t.p?t.p+'/'+c.name:c.name;
+          if(c.dir){m.dirs.add(cp);ensureDir(cp);m.q.push({p:cp,ref:c.ref,kind:c.kind})}else files.push([cp,c]);
+        }
+        await Promise.all(files.map(([cp,c])=>readFile(c).then(f=>{if(M[X]===m){addFile(X,cp,f);m.count++}},er=>{m.err++;console.warn('skip',cp,er)})));
+      }catch(er){m.err++;console.warn('skip dir',t.p,er);if(t.p===''&&!m.count)m.rootErr=er}
+      m.scanned.add(t.p);m.dcount++;m.busy--;req();
+    }
+  };
+  Promise.all(Array.from({length:6},worker)).then(()=>{
+    if(M[X]!==m||m.gen!==gen)return;
+    m.done=true;m.t1=performance.now();m.cur='';m.dcount--;
+    if(m.rootErr&&!m.count&&src.alt){console.warn('handles failed, using entries');startScan(X,src.alt);return}
+    if(m.rootErr&&!m.count){$('#sbD'+X).textContent=location.protocol==='file:'?'用 file:// 開啟時 Chrome 不允許讀取拖放的資料夾，請改用資料夾按鈕，或用本機伺服器開啟':'讀取失敗：'+m.rootErr.message+'，請改用路徑列的資料夾按鈕';if(location.protocol==='file:')$('#fileNote').hidden=false}
+    resolvePending();req();
+  });
+  dname(X);req();
+}
+/* the folder dialog <input webkitdirectory> hands over every file at once */
+function startList(X,fl){
+  const gen=(M[X].gen||0)+1,m=M[X]=newSide();m.gen=gen;m.done=false;m.loaded=true;m.t0=performance.now();
+  const arr=[...fl];m.name=(arr[0]?.webkitRelativePath||'').split('/')[0]||`${arr.length} 個檔案`;m.src={kind:'i',list:arr,name:m.name};
+  DS.stopped=false;rebuild();dname(X);
+  (async()=>{
+    for(let i=0;i<arr.length;i+=4000){
+      if(M[X]!==m)return;
+      for(const f of arr.slice(i,i+4000)){
+        const rel=f.webkitRelativePath||f.name,j=rel.indexOf('/'),k=j>=0?rel.slice(j+1):rel;
+        if(!keepPath(k)){m.skip++;continue}
+        let p=dirOf(k);while(p&&!m.dirs.has(p)){m.dirs.add(p);ensureDir(p);m.dcount++;p=dirOf(p)}
+        m.cur=dirOf(k);addFile(X,k,f);m.count++;
+      }
+      req();await sleep(0);
+    }
+    m.done=true;m.t1=performance.now();m.cur='';resolvePending();req();
+  })();
+}
+/* rebuild the merged tree from what both sides hold so far */
+function rebuild(){
+  const keep=DS.expandAll;resetTree();
+  for(const X of['L','R']){const m=M[X];for(const d of m.dirs)if(d)ensureDir(d);for(const [k,f] of m.files)addFile(X,k,f)}
+  DS.expandAll=keep;
+}
+async function pickDir(X){
   if(window.showDirectoryPicker&&!framed){
-    try{const h=await showDirectoryPicker({id:'anycompare'+sd,mode:'read'});await loadHandles(sd,[h]);return}
+    try{const h=await showDirectoryPicker({id:'anycompare'+X,mode:'read'});startScan(X,{kind:'h',ref:h,name:h.name});return}
     catch(e){if(e.name==='AbortError')return;console.warn('picker fallback',e)}
   }
-  $('#d'+sd).click();
+  $('#d'+X).click();
 }
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 $$('[data-pick]').forEach(b=>b.onclick=()=>pickDir(b.dataset.pick));
-function setSide(sd,m,root,err,skip){DS['raw'+sd]=m;DS['n'+sd]=root;DS['err'+sd]=err;DS['skip'+sd]=skip;applyEx()}
-function applyEx(){
-  for(const sd of['L','R']){const m=new Map;for(const [k,f] of DS['raw'+sd])if(keepPath(k))m.set(k,f);DS[sd]=m;dname(sd)}
-  compareDirs();
-}
-const dname=sd=>{
-  $('#n'+sd).value=DS['n'+sd]||'';
-  const raw=DS['raw'+sd].size,n=DS[sd].size,er=DS['err'+sd]||0,xc=raw-n+(DS['skip'+sd]||0);
-  $('#sbD'+sd).textContent=raw||er?`${sd==='L'?'左':'右'}：${n} 個檔案${xc?`，排除 ${xc} 個`:''}${er?`，${er} 個無法讀取已略過`:''}`:'';
-};
+for(const X of['L','R'])$('#d'+X).addEventListener('change',e=>{const fl=e.target.files;if(!fl.length)return;startList(X,fl);e.target.value=''});
+function rescan(X){const s=M[X].src;if(!s)return;if(s.kind==='i')startList(X,s.list);else startScan(X,s)}
+
+/* comparing: metadata first (in slices, never blocking the page), then optional byte compare */
 const quickSt=(l,r)=>Math.abs(l.lastModified-r.lastModified)<=2000?'same':'diff';
-function compareDirs(keepClosed){
-  const ks=[...new Set([...DS.L.keys(),...DS.R.keys()])].sort(cmp);
-  if(!keepClosed)DS.closed=new Set;
-  DS.items=ks.map((k,ix)=>{const l=DS.L.get(k),r=DS.R.get(k);return{ix,k,l,r,s:!l?'r':!r?'l':'wait'}});
-  const root={n:'',p:'',d:new Map,f:[]};
-  for(const it of DS.items){const ps=it.k.split('/');let nd=root,p='';for(let i=0;i<ps.length-1;i++){p=p?p+'/'+ps[i]:ps[i];let c=nd.d.get(ps[i]);if(!c){c={n:ps[i],p,d:new Map,f:[]};nd.d.set(ps[i],c)}nd=c}nd.f.push(it)}
-  DS.tree=root;if(!keepClosed&&DS.items.length>2000)DS.closed=new Set(allDirs(root));
-  DS.t0=performance.now();renderDir();checkAll();
+let metaRun=false,cmpRun=0;
+async function kick(){
+  if(metaRun)return;metaRun=true;
+  try{
+    while(metaQ.length&&!DS.stopped){
+      const batch=metaQ.splice(0,300);
+      for(const it of batch){if(!(it.l&&it.r)||it.s!=='wait')continue;if(it.l.size!==it.r.size)it.s='diff';else if(DS.mode==='quick')it.s=quickSt(it.l,it.r);else cmpQ.push(it)}
+      req();await sleep(0);
+    }
+  }finally{metaRun=false}
+  pump();
 }
-const ST=c=>c.wait?'wait':!(c.diff+c.l+c.r)?'same':c.l===c.t?'l':c.r===c.t?'r':'diff';
-function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,t:0};for(const it of nd.f){c[it.s]++;c.t++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
-const allDirs=(nd,o=[])=>{for(const k of nd.d.values()){o.push(k.p);allDirs(k,o)}return o};
 async function same(a,b){const C=4<<20;for(let o=0;o<a.size;o+=C){const[x,y]=await Promise.all([a.slice(o,o+C).arrayBuffer(),b.slice(o,o+C).arrayBuffer()]);const u=new Uint8Array(x),v=new Uint8Array(y);for(let i=0;i<u.length;i++)if(u[i]!==v[i])return false}return true}
-let rqT=0;const req=()=>{if(!rqT)rqT=setTimeout(()=>{rqT=0;renderDir()},Math.max(300,(DS.rt||0)*5))};
-async function checkAll(){
-  const t=++DS.tok;let q=DS.items.filter(i=>i.s==='wait'),k=0;
-  $('#bStop').disabled=!q.length;
-  for(let i=0;i<q.length;i+=300){
-    if(DS.tok!==t)return;
-    for(let j=i;j<Math.min(q.length,i+300);j++){const it=q[j];if(it.l.size!==it.r.size)it.s='diff';else if(DS.mode==='quick')it.s=quickSt(it.l,it.r)}
-    req();await new Promise(r=>setTimeout(r,0));
+function pump(){
+  while(cmpRun<6&&cmpI<cmpQ.length&&!DS.stopped){
+    cmpRun++;
+    (async()=>{while(cmpI<cmpQ.length&&!DS.stopped){const it=cmpQ[cmpI++];if(it.s!=='wait'||!(it.l&&it.r))continue;DS.curCmp=it.k;try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){it.s='diff'}req()}cmpRun--;if(!cmpRun){DS.curCmp='';req()}})();
   }
-  if(DS.mode!=='quick'&&DS.tok===t){
-    q=q.filter(i=>i.s==='wait');
-    const worker=async()=>{while(k<q.length&&DS.tok===t){const it=q[k++];try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){it.s='diff'}req()}};
-    await Promise.all(Array.from({length:6},worker));
-  }
-  if(DS.tok===t){$('#bStop').disabled=true;req()}
 }
+function requeueAll(){metaQ=[];cmpQ=[];cmpI=0;DS.stopped=false;for(const it of IT.values())if(it.l&&it.r){it.s='wait';metaQ.push(it)}kick();req()}
+
+/* status bar */
+const dname=X=>{
+  const m=M[X];$('#n'+X).value=m.name||'';
+  const sec=(((m.done?m.t1:performance.now())-m.t0)/1000).toFixed(1);
+  $('#sbD'+X).textContent=!m.loaded?'':m.done?`${X==='L'?'左':'右'}：${nf(m.count)} 個檔案、${nf(m.dcount)} 個資料夾${m.skip?`，排除 ${nf(m.skip)}`:''}${m.err?`，${m.err} 個無法讀取已略過`:''}（${sec} 秒）`
+    :`掃描中：${m.cur?m.cur+'/':'/'}　${nf(m.count)} 個檔案（${sec} 秒）`;
+};
+
+/* rendering (virtual rows) */
 const FD='<svg class="fd" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.6h7.3v7.9H1.5z"/></svg>';
 const FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3"/></svg>';
-const SYM={same:'=',diff:'≠',l:'◁',r:'▷',wait:'…'};
+const SYM={same:'=',diff:'≠',l:'◁',r:'▷',wait:'…',scan:'…'};
+function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,scan:0,t:0};for(const it of nd.f){c[it.s]++;c.t++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
+function dirSt(k){
+  const c=k.c,pl=M.L.dirs.has(k.p),pr=M.R.dirs.has(k.p);
+  if(pl&&!pr)return settled('R',dirOf(k.p))?'l':'scan';
+  if(pr&&!pl)return settled('L',dirOf(k.p))?'r':'scan';
+  if(c.scan||c.wait||!M.L.scanned.has(k.p)&&!M.L.done||!M.R.scanned.has(k.p)&&!M.R.done)return c.diff+c.l+c.r?'diff':'wait';
+  return c.diff+c.l+c.r?'diff':'same';
+}
+let rqT=0;const req=()=>{if(!rqT)rqT=setTimeout(()=>{rqT=0;renderDir()},Math.max(250,(DS.rt||0)*5))};
 function renderDir(){
-  const t0=performance.now(),c={same:0,diff:0,l:0,r:0,wait:0};DS.items.forEach(i=>c[i.s]++);
-  const secs=((performance.now()-(DS.t0||0))/1000).toFixed(1);
-  $('#dstat').innerHTML=DS.items.length?`<b>${DS.items.length}</b> 個檔案 · 不同 <b>${c.diff}</b> · 只在左 <b>${c.l}</b> · 只在右 <b>${c.r}</b> · 相同 ${c.same}${c.wait?` · 比對中 ${c.wait}（${secs} 秒）`:''}`:'';
+  const t0=performance.now();
+  if(!(M.L.done&&M.R.done))resolvePending();
+  agg(ROOT);const c=ROOT.c,busy=!M.L.done||!M.R.done||metaQ.length||cmpRun;
+  dname('L');dname('R');
+  $('#bStop').disabled=!busy||DS.stopped;
+  $('#dstat').innerHTML=c.t?`<b>${nf(c.t)}</b> 個檔案 · 不同 <b>${nf(c.diff)}</b> · 只在左 <b>${nf(c.l)}</b> · 只在右 <b>${nf(c.r)}</b> · 相同 ${nf(c.same)}${c.wait+c.scan?` · 待比對 ${nf(c.wait+c.scan)}`:''}${DS.curCmp?`　比對：${esc(DS.curCmp)}`:''}${DS.stopped?' · 已停止':''}`:'';
   DS.rows=[];DS.ids=[];
-  if(!DS.items.length){DS.empty=`<tr><td colspan="7" class="empty"><b>選擇或拖放兩個資料夾開始比對</b>把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。</td></tr>`;paintDir();return}
-  agg(DS.tree);
+  if(!c.t&&!ROOT.d.size){DS.empty=`<tr><td colspan="7" class="empty"><b>${M.L.loaded||M.R.loaded?'讀取中…':'選擇或拖放兩個資料夾開始比對'}</b>${M.L.loaded||M.R.loaded?'':'把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。'}</td></tr>`;paintDir();return}
   const okF=it=>DS.f==='all'||(DS.f==='same'?it.s==='same':DS.f==='orph'?(it.s==='l'||it.s==='r'):it.s!=='same');
-  const okD=c=>DS.f==='all'||(DS.f==='same'?c.same>0:DS.f==='orph'?c.l+c.r>0:c.diff+c.l+c.r+c.wait>0);
+  const okD=(k,st)=>DS.f==='all'||(DS.f==='same'?k.c.same>0||st==='same':DS.f==='orph'?k.c.l+k.c.r>0||st==='l'||st==='r':st!=='same');
   DS.dl=[];const R=DS.rows,I=DS.ids;
-  const cell=(has,cls,lv,icon,name,size,time)=>has?`<td class="nm ${cls}" style="--lv:${lv}" title="${esc(name)}">${icon}${esc(name)}</td><td class="num ${cls}">${size}</td><td class="tm ${cls}">${time}</td>`:'<td class="x"></td><td class="x"></td><td class="x"></td>';
+  const cell=(has,miss,cls,lv,icon,name,size,time)=>has?`<td class="nm ${cls}" style="--lv:${lv}" title="${esc(name)}">${icon}${esc(name)}</td><td class="num ${cls}">${size}</td><td class="tm ${cls}">${time}</td>`:miss?'<td class="x"></td><td class="x"></td><td class="x"></td>':'<td></td><td></td><td></td>';
   const run=(nd,lv)=>{
     for(const k of [...nd.d.values()].sort((a,b)=>cmp(a.n,b.n))){
-      if(!okD(k.c))continue;const st=ST(k.c),op=!DS.closed.has(k.p),i=DS.dl.push(k)-1,id='d'+i;
-      const hl=k.c.t-k.c.r>0,hr=k.c.t-k.c.l>0,cl=st==='diff'?'df':st==='l'?'or':'',cr=st==='diff'?'df':st==='r'?'or':'';
+      const st=dirSt(k);if(!okD(k,st))continue;
+      const op=DS.open.has(k.p),i=DS.dl.push(k)-1,id='d'+k.p;
+      const hl=M.L.dirs.has(k.p),hr=M.R.dirs.has(k.p),cl=st==='diff'?'df':st==='l'?'or':'',cr=st==='diff'?'df':st==='r'?'or':'';
       const tg=`<span class="tg${op?' op':''}"></span>`+FD;
-      R.push(`<tr class="dir" data-d="${i}" data-id="${id}">${cell(hl,cl,lv,tg,k.n,'','')}<td class="mid ${cl||cr}" title="${LBL[st]}">${st==='same'?'':SYM[st]}</td>${cell(hr,cr,lv,tg,k.n,'','')}</tr>`);I.push(id);
+      R.push(`<tr class="dir" data-d="${i}" data-id="${esc(id)}">${cell(hl,st==='r',cl,lv,tg,k.n,'','')}<td class="mid ${cl||cr}" title="${LBL[st]}">${st==='same'?'':SYM[st]}</td>${cell(hr,st==='l',cr,lv,tg,k.n,'','')}</tr>`);I.push(id);
       if(op)run(k,lv+1);
     }
-    for(const it of nd.f){
+    for(const it of nd.f.slice().sort((a,b)=>cmp(a.k,b.k))){
       if(!okF(it))continue;const n=it.k.slice(it.k.lastIndexOf('/')+1),id='f'+it.ix;
       let cl='',cr='';
       if(it.s==='diff'){const nl=it.l.lastModified,nr=it.r.lastModified;cl='df'+(nl<nr-2000?' od':'');cr='df'+(nr<nl-2000?' od':'')}
       else if(it.s==='l')cl='or';else if(it.s==='r')cr='or';
       const pad='<span class="tg"></span>'+FI;
       it.fl??=[fmt(it.l?.size),fdt(it.l),fmt(it.r?.size),fdt(it.r)];
-      R.push(`<tr data-i="${it.ix}" data-id="${id}">${cell(!!it.l,cl,lv,pad,n,it.fl[0],it.fl[1])}<td class="mid ${it.s==='diff'?'df':it.s==='l'||it.s==='r'?'or':''}" title="${LBL[it.s]}">${SYM[it.s]}</td>${cell(!!it.r,cr,lv,pad,n,it.fl[2],it.fl[3])}</tr>`);I.push(id);
+      R.push(`<tr data-i="${it.ix}" data-id="${id}">${cell(!!it.l,it.s==='r',cl,lv,pad,n,it.fl[0],it.fl[1])}<td class="mid ${it.s==='diff'?'df':it.s==='l'||it.s==='r'?'or':''}" title="${LBL[it.s]}">${SYM[it.s]}</td>${cell(!!it.r,it.s==='l',cr,lv,pad,n,it.fl[2],it.fl[3])}</tr>`);I.push(id);
     }
   };
-  run(DS.tree,0);
-  DS.empty=`<tr><td colspan="7" class="empty">這個篩選條件下沒有項目。</td></tr>`;
+  run(ROOT,0);
+  DS.empty=`<tr><td colspan="7" class="empty">${busy?'掃描中…':'這個篩選條件下沒有項目。'}</td></tr>`;
   paintDir();DS.rt=performance.now()-t0;
+  if(busy)req();
 }
 let RH=22;
 function paintDir(again){
@@ -674,19 +732,23 @@ function paintDir(again){
   const hh=$('#dt thead').offsetHeight,top=Math.max(0,w.scrollTop-hh),s=Math.max(0,Math.floor(top/RH)-30),e=Math.min(n,Math.ceil((top+w.clientHeight)/RH)+30);
   const sp=h=>`<tr class="sp" style="height:${h}px"><td colspan="7"></td></tr>`;
   tb.innerHTML=(s?sp(s*RH):'')+DS.rows.slice(s,e).join('')+(e<n?sp((n-e)*RH):'');
-  if(DS.sel)tb.querySelector(`tr[data-id="${DS.sel}"]`)?.classList.add('sel');
+  if(DS.sel)for(const tr of tb.rows)if(tr.dataset.id===DS.sel)tr.classList.add('sel');
   const r=tb.querySelector('tr[data-id]');if(!again&&r&&r.offsetHeight&&Math.abs(r.offsetHeight-RH)>.2){RH=r.offsetHeight;paintDir(true)}
 }
 let pq=0;$('.dwrap').addEventListener('scroll',()=>{if(!pq)pq=requestAnimationFrame(()=>{pq=0;paintDir()})},{passive:true});
 new ResizeObserver(()=>{if(!$('#vDir').hidden)paintDir()}).observe($('.dwrap'));
+
+/* interaction */
 async function openItem(it){
   snap();await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）');
   if(editing)setEdit(false);tab('text');busy();later();
 }
-const selId=id=>{DS.sel=id;$$('#dt tr.sel').forEach(x=>x.classList.remove('sel'));$(`#dt tr[data-id="${id}"]`)?.classList.add('sel')};
-const toggleDir=i=>{const k=DS.dl[i];if(!k)return;DS.closed.has(k.p)?DS.closed.delete(k.p):DS.closed.add(k.p);renderDir()};
-$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id);if(tr.dataset.d!=null&&e.target.closest('.tg'))toggleDir(+tr.dataset.d)});
-$('#dt tbody').addEventListener('dblclick',e=>{if(e.target.closest('.tg'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;if(tr.dataset.i!=null)openItem(DS.items[+tr.dataset.i]);else toggleDir(+tr.dataset.d)});
+/* expanding a folder moves its pending scan work to the front of the queue */
+function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
+function setOpen(p,on){if(on){DS.open.add(p);prioritize(p)}else DS.open.delete(p);renderDir()}
+const selId=id=>{DS.sel=id;$$('#dt tr.sel').forEach(x=>x.classList.remove('sel'));for(const tr of $('#dt tbody').rows)if(tr.dataset.id===id)tr.classList.add('sel')};
+$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id);if(tr.dataset.d!=null&&e.target.closest('.tg')){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
+$('#dt tbody').addEventListener('dblclick',e=>{if(e.target.closest('.tg'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;if(tr.dataset.i!=null)openItem(DS.byIx[+tr.dataset.i]);else{const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
 document.addEventListener('keydown',e=>{
   if($('#vDir').hidden||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
   const I=DS.ids;if(!I.length)return;let i=I.indexOf(DS.sel);const id=I[i]||'';
@@ -696,18 +758,18 @@ document.addEventListener('keydown',e=>{
     if(y<w.scrollTop)w.scrollTop=y;else if(y+RH+hh>w.scrollTop+w.clientHeight)w.scrollTop=y+RH+hh-w.clientHeight;
     paintDir();
   }
-  else if(e.key==='Enter'&&id){if(id[0]==='f')openItem(DS.items[+id.slice(1)]);else toggleDir(+id.slice(1))}
-  else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&id[0]==='d'){const k=DS.dl[+id.slice(1)];if(e.key==='ArrowRight')DS.closed.delete(k.p);else DS.closed.add(k.p);renderDir()}
+  else if(e.key==='Enter'&&id){if(id[0]==='f')openItem(DS.byIx[+id.slice(1)]);else setOpen(id.slice(1),!DS.open.has(id.slice(1)))}
+  else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&id[0]==='d')setOpen(id.slice(1),e.key==='ArrowRight');
 });
-$('#bDSwap').onclick=()=>{for(const k of['raw','n','err','skip']){const t=DS[k+'L'];DS[k+'L']=DS[k+'R'];DS[k+'R']=t}for(const sd of['L','R']){const m=new Map;for(const [k,f] of DS['raw'+sd])if(keepPath(k))m.set(k,f);DS[sd]=m;dname(sd)}compareDirs(true)};
-$('#bRefresh').onclick=()=>{if(DS.items.length)compareDirs(true)};
-$('#bStop').onclick=()=>{DS.tok++;$('#bStop').disabled=true;renderDir()};
-$('#bExp').onclick=()=>{DS.closed.clear();renderDir()};
-$('#bCol').onclick=()=>{DS.closed=new Set(allDirs(DS.tree));renderDir()};
+$('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
+$('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
+$('#bStop').onclick=()=>{DS.stopped=true;for(const X of['L','R']){const m=M[X];if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}req()};
+$('#bExp').onclick=()=>{DS.expandAll=true;DS.open=new Set(DS.nodes.keys());renderDir()};
+$('#bCol').onclick=()=>{DS.expandAll=false;DS.open=new Set(['']);renderDir()};
 $$('#vDir [data-f]').forEach(b=>b.onclick=()=>{DS.f=b.dataset.f;$$('#vDir [data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('.dwrap').scrollTop=0;renderDir()});
 $('#bDRules').onclick=()=>{$$('[name=dm]').forEach(r=>r.checked=r.value===DS.mode);$('#dEx').value=DS.ex;$('#dlgDR').showModal()};
-$$('[name=dm]').forEach(r=>r.onchange=()=>{DS.mode=r.value;saveDir();if(DS.items.length)compareDirs(true)});
-let exT;$('#dEx').oninput=e=>{clearTimeout(exT);exT=setTimeout(()=>{DS.ex=e.target.value;saveDir();buildEx();if(DS.rawL.size||DS.rawR.size)applyEx()},400)};
+$$('[name=dm]').forEach(r=>r.onchange=()=>{DS.mode=r.value;saveDir();requeueAll()});
+let exT;$('#dEx').oninput=e=>{clearTimeout(exT);exT=setTimeout(()=>{DS.ex=e.target.value;saveDir();buildEx();rescan('L');rescan('R')},600)};
 $('#dExReset').onclick=()=>{$('#dEx').value=DEFEX;$('#dEx').dispatchEvent(new Event('input'))};
 
 /* ---------- drag & drop (both views) ---------- */
@@ -721,14 +783,17 @@ dz.addEventListener('drop',async e=>{
     const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');if(!items.length)return;
     const hp=items.map(i=>{try{return i.getAsFileSystemHandle?i.getAsFileSystemHandle():null}catch(x){return null}});
     const en=items.map(i=>i.webkitGetAsEntry?.()).filter(Boolean);
+    const mkSrc=(arr,kind,isDir)=>arr.length===1&&isDir(arr[0])?{kind,ref:arr[0],name:arr[0].name}:{kind:'v',ref:arr.map(x=>({name:x.name,dir:isDir(x),ref:x,kind})),name:`${arr.length} 個項目`};
+    const eDir=x=>x.isDirectory,hDir=x=>x.kind==='directory';
     let hs=null;
-    if(hp.every(Boolean)){try{hs=(await Promise.all(hp)).filter(Boolean)}catch(x){hs=null}}
-    try{
-      if(hs&&hs.length){if(hs.length===2&&hs.every(h=>h.kind==='directory')){await loadHandles('L',[hs[0]]);await loadHandles('R',[hs[1]])}else await loadHandles(sd,hs);return}
-    }catch(x){console.warn('handle read failed, trying entries',x)}
-    try{
-      if(en.length===2&&en.every(x=>x.isDirectory)){await loadEntries('L',[en[0]]);await loadEntries('R',[en[1]])}else if(en.length)await loadEntries(sd,en);
-    }catch(x){$('#sbD'+sd).textContent=(location.protocol==='file:'?'用 file:// 開啟時 Chrome 不允許拖放讀取資料夾，請改用資料夾按鈕，或用本機伺服器開啟（見上方提示）':'讀取失敗：'+x.message+'，請改用路徑列的資料夾按鈕')}
+    if(hp.length&&hp.every(Boolean)){try{hs=(await Promise.all(hp)).filter(Boolean)}catch(x){hs=null}}
+    const pairs=(arr,isDir)=>arr.length===2&&arr.every(isDir);
+    if(hs&&hs.length){
+      if(pairs(hs,hDir)){const a=mkSrc([hs[0]],'h',hDir),b=mkSrc([hs[1]],'h',hDir);if(pairs(en,eDir)){a.alt=mkSrc([en[0]],'e',eDir);b.alt=mkSrc([en[1]],'e',eDir)}startScan('L',a);startScan('R',b)}
+      else{const a=mkSrc(hs,'h',hDir);if(en.length)a.alt=mkSrc(en,'e',eDir);startScan(sd,a)}
+    }else if(en.length){
+      if(pairs(en,eDir)){startScan('L',mkSrc([en[0]],'e',eDir));startScan('R',mkSrc([en[1]],'e',eDir))}else startScan(sd,mkSrc(en,'e',eDir));
+    }
     return;
   }
   const fs=[...e.dataTransfer.files];if(!fs.length)return;snap();busy();
