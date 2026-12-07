@@ -399,7 +399,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.4 · 2026-12-07';
+const VER='v3.5 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1013,7 +1013,7 @@ async function listDir(t){
 const readFile=c=>lim(()=>c.kind==='h'?c.ref.getFile():new Promise((res,rej)=>c.ref.file(res,rej)));
 /* folder scanning runs in a background worker: the page never waits on the disk */
 const SCAN_WORKER=`
-let stop=false,q=[],qi=0,pq=[],busy=0,exRe=null,batch={files:[],dirs:[],scanned:[]},last=0,count=0,err=0,skip=0,cur='',paused=false,allow=[],idleSent=false;
+let stop=false,prio=[],q=[],qi=0,pq=[],busy=0,exRe=null,batch={files:[],dirs:[],scanned:[]},last=0,count=0,err=0,skip=0,cur='',paused=false,allow=[],idleSent=false;
 const ex=n=>exRe&&exRe.test(n);
 const ok=t=>!paused||allow.some(a=>a.deep?(a.p===''||t.p===a.p||t.p.startsWith(a.p+'/')):t.p===a.p);
 function flush(force){const t=Date.now();if(!force&&t-last<120&&batch.files.length<3000)return;last=t;postMessage({type:'batch',files:batch.files,dirs:batch.dirs,scanned:batch.scanned,cur,count,err,skip});batch={files:[],dirs:[],scanned:[]}}
@@ -1039,7 +1039,7 @@ async function work(){
     idleSent=false;t.taken=true;busy++;cur=t.p;
     try{
       const kids=await list(t),files=[];
-      for(const [n,h] of kids){if(ex(n)){skip++;continue}const cp=t.p?t.p+'/'+n:n;if(h.kind==='directory'){batch.dirs.push(cp);q.push({p:cp,h})}else files.push([cp,h])}
+      for(const [n,h] of kids){if(ex(n)){skip++;continue}const cp=t.p?t.p+'/'+n:n;if(h.kind==='directory'){batch.dirs.push(cp);const nt={p:cp,h};q.push(nt);if(prio.some(x=>cp===x||cp.startsWith(x+'/')))pq.push(nt)}else files.push([cp,h])}
       await pool(files,4,async([cp,h])=>{try{const f=await h.getFile();batch.files.push([cp,f,h]);count++}catch(e){err++}});
     }catch(e){err++;if(t.p===''&&!count)postMessage({type:'rootErr',msg:String(e&&e.message||e)})}
     batch.scanned.push(t.p);busy--;flush(false);
@@ -1047,7 +1047,7 @@ async function work(){
 }
 onmessage=async e=>{
   const d=e.data;
-  if(d.cmd==='prio'){for(let i=qi;i<q.length;i++){const t=q[i];if(!t.taken&&(t.p===d.p||t.p.startsWith(d.p+'/')))pq.push(t)}return}
+  if(d.cmd==='prio'){prio.push(d.p);for(let i=qi;i<q.length;i++){const t=q[i];if(!t.taken&&(t.p===d.p||t.p.startsWith(d.p+'/')))pq.push(t)}return}
   if(d.cmd==='allow'){allow.push({p:d.p,deep:d.deep});idleSent=false;for(let i=qi;i<q.length;i++){const t=q[i];if(!t.taken&&ok(t)&&(t.p===d.p||t.p.startsWith(d.p+'/')))pq.push(t)}return}
   if(d.cmd==='pause'){paused=true;allow=[];return}
   if(d.cmd==='resume'){paused=false;allow=[];idleSent=false;return}
@@ -1110,7 +1110,7 @@ function startScan(X,src){
         for(const c of kids){
           if(excluded(c.name)){m.skip++;continue}
           const cp=t.p?t.p+'/'+c.name:c.name;
-          if(c.dir){m.dirs.add(cp);ensureDir(cp);m.q.push({p:cp,ref:c.ref,kind:c.kind})}else files.push([cp,c]);
+          if(c.dir){m.dirs.add(cp);ensureDir(cp);const nt={p:cp,ref:c.ref,kind:c.kind};m.q.push(nt);if(m.prio?.some(x=>cp===x||cp.startsWith(x+'/')))m.pq.push(nt)}else files.push([cp,c]);
         }
         await Promise.all(files.map(([cp,c])=>readFile(c).then(f=>{if(M[X]===m){if(c.kind==='h')m.fh.set(cp,c.ref);addFile(X,cp,f);m.count++}},er=>{m.err++;console.warn('skip',cp,er)})));
       }catch(er){m.err++;console.warn('skip dir',t.p,er);if(t.p===''&&!m.count)m.rootErr=er}
@@ -1284,7 +1284,7 @@ async function openItem(it){
   undo=[];busy();later();
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
-function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;if(m.worker){m.worker.postMessage({cmd:'prio',p});continue}for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
+function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;if(m.worker){m.worker.postMessage({cmd:'prio',p});continue}(m.prio??=[]).push(p);for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
 function setOpen(p,on){if(on){DS.open.add(p);prioritize(p);for(const X of['L','R'])if(!M[X].userPaused)scanAllow(X,p,false)}else DS.open.delete(p);renderDir()}
 const showSel=()=>{for(const tr of $('#dt tbody').rows)tr.classList.toggle('sel',DS.selSet.has(tr.dataset.id));const n=DS.selSet.size;$('#bCpL').disabled=$('#bCpR').disabled=!n};
 const selId=(id,ev)=>{
