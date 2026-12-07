@@ -37,7 +37,11 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tab[aria-selected=true]{background:var(--chrome);color:var(--ink);border-bottom:1px solid var(--chrome)}
 .tab svg,.tbtn svg,.ib svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tab svg{width:16px;height:16px}
-.tabs .sp{flex:1}
+.tabbar{display:flex;align-items:flex-end;gap:2px;flex:1;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:none;max-width:260px}.tab .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab .x{display:grid;place-items:center;width:18px;height:18px;border-radius:3px;margin:0 -6px 0 2px;color:var(--mute);font-size:15px;line-height:1}
+.tab .x:hover{background:var(--hov);color:var(--ink)}
+.tab.add{padding:4px 10px;font-size:16px;line-height:1;border-style:dashed}
 .tabs .opt{margin-bottom:4px;display:flex;align-items:center;gap:5px;border:1px solid transparent;background:none;border-radius:3px;padding:3px 8px;cursor:pointer}
 .tabs .opt:hover{background:var(--hov);border-color:var(--rule)}
 .view{display:grid;min-height:0}
@@ -69,9 +73,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 <div class="app">
 <header class="tabs" role="tablist">
   <span class="brand">Any Compare</span>
-  <button class="tab" id="tText" role="tab" aria-selected="true"><svg viewBox="0 0 20 20"><path d="M3 3h6v14H3zM11 3h6v14h-6zM5 7h2M5 10h2M13 7h2M13 10h2"/></svg>文字比對</button>
-  <button class="tab" id="tDir" role="tab" aria-selected="false"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg>資料夾比對</button>
-  <span class="sp"></span>
+  <nav class="tabbar" id="tabbar"></nav>
   <button class="opt" id="bOpt" title="顏色、字型、主題"><svg viewBox="0 0 20 20" width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:1.5"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>選項</button>
 </header>
 
@@ -290,7 +292,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v2.3 · 2026-12-07';
+const VER='v2.4 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -361,8 +363,9 @@ function diff(a,b,deep){
 /* ---------- text model ---------- */
 function setText(sd,t){const s=S[sd];s.eol=/\r\n/.test(t)?'\r\n':'\n';s.fin=/[\r\n]$/.test(t);const ls=t.split(/\r\n|\r|\n/);if(s.fin)ls.pop();s.lines=ls}
 const getText=sd=>{const s=S[sd];return s.lines.join(s.eol)+(s.fin&&s.lines.length?s.eol:'')};
-function decode(sd){
-  const s=S[sd],u=new Uint8Array(s.buf);let e=opt.enc;
+function decode(sd){return decodeS(S[sd])}
+function decodeS(s){
+  const u=new Uint8Array(s.buf);let e=opt.enc;
   if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)e='utf-8';else if(u[0]===0xFF&&u[1]===0xFE)e='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)e='utf-16be';
   try{s.enc=e;return new TextDecoder(e).decode(u)}catch(x){s.enc='utf-8';return new TextDecoder().decode(u)}
 }
@@ -421,7 +424,7 @@ function render(keepCur){
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
-  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;
+  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function status(){
@@ -500,15 +503,16 @@ document.addEventListener('click',e=>{
   else{const tr=e.target.closest('#grid tbody tr[data-i]');if(tr){selI=+tr.dataset.i;const h=+tr.dataset.h;if(h>=0)cur=h;mark()}}
 });
 for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();busy();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else later();e.target.value=''});
-$$('#vText [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===opt.view);b.onclick=()=>{opt.view=b.dataset.v;saveOpt();$$('#vText [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(editing)setEdit(false);else render(true)}});
+$$('#vText [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===opt.view);b.onclick=()=>{opt.view=b.dataset.v;saveOpt();invalidate();$$('#vText [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(editing)setEdit(false);else render(true)}});
 $('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
 $('#bToL').onclick=()=>{if(cur>=0)merge(cur,'L')};$('#bToR').onclick=()=>{if(cur>=0)merge(cur,'R')};
 $('#bEdit').onclick=()=>setEdit(!editing);$('#bUndo').onclick=doUndo;
 $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else render()};
 $('#bRules').onclick=()=>$('#dlgR').showModal();
-const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();if(!editing)render()}};
+const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();invalidate();if(!editing)render()}};
 bind('cWs','ws');bind('cCs','cs');
-$('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
+$('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
+  for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
 $('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=$('#sc');sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
 const ro=new ResizeObserver(()=>{if(!editing)drawMap()});ro.observe($('#sc'));
@@ -668,7 +672,7 @@ function requeueAll(){metaQ=[];cmpQ=[];cmpI=0;DS.stopped=false;for(const it of I
 
 /* status bar */
 const dname=X=>{
-  const m=M[X];$('#n'+X).value=m.name||'';
+  const m=M[X];if($('#n'+X).value!==(m.name||'')){$('#n'+X).value=m.name||'';if(typeof renderTabs==='function'&&$('#tabbar'))setTimeout(renderTabs)}
   const sec=(((m.done?m.t1:performance.now())-m.t0)/1000).toFixed(1);
   $('#sbD'+X).textContent=!m.loaded?'':m.done?`${X==='L'?'左':'右'}：${nf(m.count)} 個檔案、${nf(m.dcount)} 個資料夾${m.skip?`，排除 ${nf(m.skip)}`:''}${m.err?`，${m.err} 個無法讀取已略過`:''}（${sec} 秒）`
     :`掃描中：${m.cur?m.cur+'/':'/'}　${nf(m.count)} 個檔案（${sec} 秒）`;
@@ -740,8 +744,12 @@ new ResizeObserver(()=>{if(!$('#vDir').hidden)paintDir()}).observe($('.dwrap'));
 
 /* interaction */
 async function openItem(it){
-  snap();await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）');
-  if(editing)setEdit(false);tab('text');busy();later();
+  const key='dir:'+it.k;let t=TABS.find(x=>x.key===key);
+  if(t&&t.fileL===it.l&&t.fileR===it.r){activate(t.id);return}
+  if(!t){t=newTab(it.k.slice(it.k.lastIndexOf('/')+1),key);t.tip=it.k}
+  t.fileL=it.l;t.fileR=it.r;activate(t.id);
+  await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）');
+  undo=[];busy();later();
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
 function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
@@ -839,19 +847,64 @@ $('#oWrap').onchange=e=>{set.wrap=e.target.checked;applySet(true)};
 $('#dReset').onclick=()=>{set={theme:'',fs:13,tab:4,wrap:true,c:{}};applySet(true);fillSet()};
 applySet(false);
 
-/* ---------- tabs ---------- */
-function tab(t){
-  const d=t==='folder';$('#vText').hidden=d;$('#vDir').hidden=!d;$('#tText').setAttribute('aria-selected',!d);$('#tDir').setAttribute('aria-selected',d);
-  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
-  if(d)paintDir();else if(!editing)drawMap();
+/* ---------- session tabs (one folder compare + any number of text compares) ---------- */
+let TABS=[],active='',tid=0;
+const ICT='<svg viewBox="0 0 20 20"><path d="M3 3h6v14H3zM11 3h6v14h-6zM5 7h2M5 10h2M13 7h2M13 10h2"/></svg>';
+const ICF='<svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg>';
+function newTab(title,key){const t={id:'t'+(++tid),title:title||'文字比對',key,tip:'',S:{L:mk(),R:mk()},undo:[],cur:-1,selI:-1,scroll:0,html:'',rows:[],hunks:[],stale:true,dirty:false};TABS.push(t);return t}
+const curTab=()=>TABS.find(t=>t.id===active);
+function invalidate(){for(const t of TABS)if(t.id!==active)t.stale=true}
+function syncTab(){
+  const t=curTab();if(!t)return;
+  const nm=x=>{const s=S[x];return s.loaded?(s.fname||s.name):''};
+  if(!t.key)t.title=S.L.loaded||S.R.loaded?`${nm('L')||'—'} ↔ ${nm('R')||'—'}`:'文字比對';
+  t.dirty=S.L.dirty||S.R.dirty;renderTabs();
 }
-$('#tText').onclick=()=>tab('text');$('#tDir').onclick=()=>tab('folder');
-addEventListener('hashchange',()=>tab(location.hash==='#folder'?'folder':'text'));
+function saveActive(){
+  const t=curTab();if(!t)return;if(editing)setEdit(false);
+  Object.assign(t,{S:{L:S.L,R:S.R},undo,cur,selI,scroll:$('#sc').scrollTop,rows,hunks,html:$('#grid').innerHTML,stale:false});
+}
+function activate(id){
+  if(id!==active)saveActive();
+  active=id;const d=id==='folder';
+  $('#vText').hidden=d;$('#vDir').hidden=!d;
+  const h=d?'#folder':'#text';if(location.hash!==h)history.replaceState(null,'','#'+h.slice(1));
+  if(d)paintDir();
+  else{
+    const t=curTab();S.L=t.S.L;S.R=t.S.R;undo=t.undo;cur=t.cur;selI=t.selI;
+    if(t.redec){for(const sd of['L','R'])if(S[sd].buf&&!S[sd].dirty){const e=S[sd].eol;setText(sd,decode(sd))}t.redec=false;t.stale=true}
+    if(t.stale||!t.html)render(true);
+    else{rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length}
+    $('#sc').scrollTop=t.scroll;vp();
+  }
+  renderTabs();
+}
+function renderTabs(){
+  const tb=(id,ic,title,tip,x,dirty)=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${id===active}" title="${esc(tip||title)}">${ic}<span class="tt">${dirty?'* ':''}${esc(title)}</span>${x?`<span class="x" data-x="${id}" title="關閉">×</span>`:''}</button>`;
+  $('#tabbar').innerHTML=tb('folder',ICF,'資料夾比對',(M.L.name||M.R.name)?`${M.L.name||'—'} ↔ ${M.R.name||'—'}`:'',false,false)
+    +TABS.map(t=>tb(t.id,ICT,t.title,t.tip,true,t.dirty)).join('')
+    +'<button class="tab add" id="tAdd" title="新的文字比對">+</button>';
+  $('#tabbar [aria-selected=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function closeTab(id){
+  const t=TABS.find(x=>x.id===id);if(!t)return;
+  if(t.dirty&&!t.warn){t.warn=true;toast(`「${t.title}」有未儲存的修改，再按一次 × 關閉`);setTimeout(()=>t.warn=false,3000);return}
+  if(active===id&&editing){editing=false;$('#edit').hidden=true;$('#sc').hidden=false;$('#bEdit').setAttribute('aria-pressed',false)}
+  const i=TABS.indexOf(t);TABS.splice(i,1);
+  if(active===id){active='';const nx=TABS[i]||TABS[i-1];activate(nx?nx.id:'folder')}else renderTabs();
+}
+$('#tabbar').addEventListener('click',e=>{
+  const x=e.target.closest('[data-x]');if(x){e.stopPropagation();closeTab(x.dataset.x);return}
+  if(e.target.closest('#tAdd')){const t=newTab();activate(t.id);return}
+  const b=e.target.closest('[data-tab]');if(b&&b.dataset.tab!==active)activate(b.dataset.tab);
+});
+$('#tabbar').addEventListener('auxclick',e=>{if(e.button!==1)return;const b=e.target.closest('[data-tab]');if(b&&b.dataset.tab!=='folder'){e.preventDefault();closeTab(b.dataset.tab)}});
+addEventListener('hashchange',()=>{if(location.hash==='#folder')activate('folder');else if(active==='folder'){const t=TABS[TABS.length-1]||newTab();activate(t.id)}});
 
 if(location.protocol==='file:'){let seen=false;try{seen=localStorage.getItem('cmp.note')==='1'}catch(e){}if(!seen)$('#fileNote').hidden=false}
 $('#noteX').onclick=()=>{$('#fileNote').hidden=true;try{localStorage.setItem('cmp.note','1')}catch(e){}};
 /* ---------- start ---------- */
-render();renderDir();tab(location.hash==='#folder'?'folder':'text');
+{const t=newTab();active=t.id;render();renderDir();activate(location.hash==='#folder'?'folder':t.id)}
 }
 </script>
 </body>
