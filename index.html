@@ -45,7 +45,20 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tabs .opt{margin-bottom:4px;display:flex;align-items:center;gap:5px;border:1px solid transparent;background:none;border-radius:3px;padding:3px 8px;cursor:pointer}
 .tabs .opt:hover{background:var(--hov);border-color:var(--rule)}
 .view{display:grid;min-height:0}
-#vText{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+#vText{grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+#vText>.tb{grid-row:1}#vText>.fb{grid-row:2}#vText>.pb{grid-row:3}#vText>.main{grid-row:4}#vText>.det{grid-row:5}#vText>.sb{grid-row:6}
+.fb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 8px;background:var(--chrome);border-bottom:1px solid var(--rule)}
+.fb input[type=text],.flt input{height:26px;border:1px solid var(--rule);background:var(--bg);padding:0 7px;border-radius:2px;width:clamp(180px,28vw,360px)}
+.fb input.bad{border-color:var(--dif)}
+.fb select{height:26px;border:1px solid var(--rule);background:var(--bg);border-radius:2px}
+.fb .ib{width:30px}.fb #fcnt{color:var(--mute);min-width:70px}
+mark.fd{background:#ffe066;color:#000;border-radius:2px;box-shadow:0 0 0 1px #e0b800}
+#grid tr.fh td.n{background:#e0b800;color:#000}
+#hg i.fh{font-style:normal;background:#ffe066;color:#000;outline:1px solid #e0b800}
+.flt{display:flex;align-items:center;gap:6px;margin-left:6px;color:var(--mute)}.flt svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+#blk{position:fixed;z-index:45;background:var(--chrome);border:1px solid var(--acc);border-radius:5px;box-shadow:0 8px 30px rgb(0 0 0/.25);padding:6px;display:flex;flex-direction:column;gap:6px}
+#blk textarea{font:var(--fs,13px)/1.45 var(--mono);border:1px solid var(--rule);background:var(--bg);padding:4px 6px;resize:vertical;white-space:pre;overflow:auto;tab-size:var(--tab,4);min-height:4.5em}
+#blk .bar{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}#blk .bar .sp{flex:1}
 #vDir{grid-template-rows:auto auto auto minmax(0,1fr) auto}
 #vDir>.tb{grid-row:1}#vDir>.note{grid-row:2}#vDir>.pb{grid-row:3}#vDir>.dwrap{grid-row:4}#vDir>.sb{grid-row:5}
 .note{padding:6px 10px;background:light-dark(#fff6d6,#3a3214);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.note code{font-family:var(--mono);background:var(--bg);padding:0 4px;border:1px solid var(--rule)}.note .btn{height:24px;margin-left:auto}
@@ -151,7 +164,19 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bSave" title="儲存修改過的檔案，直接寫回原檔 (Ctrl+S)"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg>儲存</button>
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
+    <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
+  </div>
+  <div class="fb" id="fbar" hidden>
+    <input type="text" id="fq" placeholder="搜尋文字（Enter 下一個，Shift+Enter 上一個）" spellcheck="false">
+    <select id="fside" title="搜尋範圍"><option value="B">兩側</option><option value="L">左側</option><option value="R">右側</option></select>
+    <select id="fmode" title="十六進位比對時：搜尋文字或位元組"><option value="t">文字</option><option value="h">十六進位位元組</option></select>
+    <label class="chk"><input type="checkbox" id="fcs">大小寫</label>
+    <label class="chk"><input type="checkbox" id="frx">規則運算式</label>
+    <button class="ib" id="fPrev" title="上一個 (Shift+F3)"><svg viewBox="0 0 20 20"><path d="M10 15V5M5 10l5-5 5 5"/></svg></button>
+    <button class="ib" id="fNext" title="下一個 (F3)"><svg viewBox="0 0 20 20"><path d="M10 5v10M5 10l5 5 5-5"/></svg></button>
+    <span id="fcnt"></span>
+    <button class="ib" id="fClose" title="關閉 (Esc)" style="margin-left:auto"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
   </div>
   <div class="pb" id="pbT">
     <span></span>
@@ -215,6 +240,7 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bRefresh" title="重新比對"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.5h-3.5"/></svg>重新整理</button>
     <button class="tbtn" id="bStop" title="停止比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
     <span class="tsep"></span>
+    <label class="flt" title="只顯示檔名符合的項目，可用 * 和 ?（含 / 時比對完整路徑）"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg><input id="dq" placeholder="篩選檔名，例如 *.c 或 wifi" spellcheck="false"></label>
     <button class="tbtn" id="bDRules" title="比對方式與排除清單"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="note" id="fileNote" hidden><span>目前是用 <b>file://</b> 直接開啟，Chrome 會限制拖放讀取資料夾，大資料夾也比較慢。建議在 index.html 所在資料夾執行 <code>python -m http.server 8000</code>，再開 <b>http://localhost:8000</b>。也可以先用路徑列右邊的資料夾按鈕。</span><button class="btn" id="noteX">知道了</button></div>
@@ -321,13 +347,14 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 </style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
-<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
+<div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v2.8 · 2026-12-07';
+const VER='v2.9 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -467,7 +494,7 @@ function render(keepCur){
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
-  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();
+  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function status(){
@@ -637,6 +664,119 @@ $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
 $('#spC').onclick=()=>{clip(selText());hidePop()};
 $('#spX').onclick=()=>{SEL=null;paintSel();hidePop()};
 $('#sc').addEventListener('scroll',()=>{if(!dragSel)hidePop()},{passive:true});
+/* ---------- search ---------- */
+const FIND={hits:[],i:-1,re:null};
+const reEsc=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function openFind(){$('#fbar').hidden=false;$('#fmode').hidden=!hexMode;const q=$('#fq');const sel=getSelection().toString();if(sel&&!sel.includes('\n'))q.value=sel;q.focus();q.select();if(q.value)runFind()}
+function closeFind(){$('#fbar').hidden=true;clearFind();FIND.hits=[];FIND.i=-1;if(HX){HX.hl=null;if(hexMode)paintHex()}$('#fcnt').textContent=''}
+function clearFind(){for(const m of $$('#grid mark.fd')){m.replaceWith(...m.childNodes)}for(const tr of $$('#grid tr.fh'))tr.classList.remove('fh');$('#grid').normalize()}
+function wrapCell(td,re){
+  const w=document.createTreeWalker(td,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  for(const n of nodes){
+    const t=n.nodeValue;re.lastIndex=0;let m,last=0,frag=null;
+    while((m=re.exec(t))){if(!m[0]){re.lastIndex++;continue}frag??=document.createDocumentFragment();frag.append(t.slice(last,m.index));const k=document.createElement('mark');k.className='fd';k.textContent=m[0];frag.append(k);last=m.index+m[0].length}
+    if(frag){frag.append(t.slice(last));n.replaceWith(frag)}
+  }
+}
+function hexPattern(){
+  const v=$('#fq').value;
+  if($('#fmode').value==='h'){const hx=v.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');if(!hx||hx.length%2)return null;return Uint8Array.from(hx.match(/../g),x=>parseInt(x,16))}
+  return new TextEncoder().encode(v);
+}
+function findBytes(arr,pat,cs,max,out,side){
+  const n=pat.length,lo=b=>cs||b<65||b>90?b:b+32,p0=lo(pat[0]);if(!n)return;
+  for(let i=0;i+n<=arr.length&&out.length<max;i++){if(lo(arr[i])!==p0)continue;let j=1;while(j<n&&lo(arr[i+j])===lo(pat[j]))j++;if(j===n){out.push({side,off:i,len:n});i+=n-1}}
+}
+function runFind(keep){
+  const q=$('#fq').value,cs=$('#fcs').checked,rx=$('#frx').checked,side=$('#fside').value;
+  clearFind();FIND.hits=[];if(!keep)FIND.i=-1;$('#fq').classList.remove('bad');$('#fmode').hidden=!hexMode;
+  if(!q){$('#fcnt').textContent='';if(HX){HX.hl=null;if(hexMode)paintHex()}return}
+  if(hexMode){
+    const pat=hexPattern();if(!pat||!pat.length){$('#fq').classList.add('bad');$('#fcnt').textContent='格式不對';return}
+    const out=[],tcs=cs||$('#fmode').value==='h';
+    if(side!=='R')findBytes(HX.a,pat,tcs,20000,out,'L');if(side!=='L')findBytes(HX.b,pat,tcs,20000,out,'R');
+    out.sort((x,y)=>x.off-y.off||(x.side<y.side?-1:1));FIND.hits=out;
+  }else{
+    let re;try{re=new RegExp(rx?q:reEsc(q),'g'+(cs?'':'i'))}catch(e){$('#fq').classList.add('bad');$('#fcnt').textContent='規則運算式錯誤';return}
+    FIND.re=re;let painted=0;
+    for(const tr of $('#grid').tBodies[0]?.rows||[]){
+      if(tr.dataset.i==null)continue;const i=+tr.dataset.i,r=rows[i];
+      for(const sd of side==='B'?['L','R']:[side]){
+        const li=r[sd==='L'?'l':'r'];if(li==null)continue;re.lastIndex=0;
+        if(re.test(S[sd].lines[li])){FIND.hits.push({i,side:sd});if(painted++<4000)wrapCell(tr.cells[sd==='L'?1:4],re)}
+      }
+    }
+  }
+  if(FIND.i>=FIND.hits.length)FIND.i=FIND.hits.length-1;
+  findCount();if(!keep&&FIND.hits.length)findNext(1,true);else if(keep&&FIND.i>=0)markHit(false);
+}
+function findCount(){const n=FIND.hits.length;$('#fcnt').textContent=n?`${FIND.i>=0?nf(FIND.i+1)+' / ':''}${nf(n)}${n>=20000&&hexMode?'+':''} 個`:'找不到'}
+function findNext(d,fromView){
+  const H=FIND.hits;if(!H.length){findCount();return}
+  if(FIND.i<0&&fromView){
+    if(hexMode){const r0=HX.total?rowAt(Math.min(HX.total-1,Math.max(0,hexTopRow()))):0;FIND.i=Math.max(0,H.findIndex(h=>(h.off>>4)>=r0))}
+    else{const top=$('#sc').scrollTop;let k=H.findIndex(h=>{const tr=$(`#grid tr[data-i="${h.i}"]`);return tr&&tr.offsetTop>=top});FIND.i=k<0?0:k}
+  }else FIND.i=((FIND.i<0?(d>0?-1:0):FIND.i)+d+H.length)%H.length;
+  markHit(true);findCount();
+}
+function markHit(scroll){
+  const h=FIND.hits[FIND.i];if(!h)return;
+  if(hexMode){
+    HX.hl=h;HX.sel=h.off>>4;const k=hunkOf(HX.sel);if(k>=0)HX.cur=k;
+    const i=idxOf(HX.sel);if(i<0){toast('這個結果在目前的顯示模式中被隱藏，請切到「全部」');return}
+    if(scroll)hexScrollTo(i);hexPaintAll();return;
+  }
+  for(const tr of $$('#grid tr.fh'))tr.classList.remove('fh');
+  const tr=$(`#grid tr[data-i="${h.i}"]`);if(!tr)return;tr.classList.add('fh');
+  selI=h.i;const hh=rows[h.i].h;if(hh>=0)cur=hh;mark();
+  if(scroll){const sc=$('#sc');if(tr.offsetTop<sc.scrollTop+20||tr.offsetTop>sc.scrollTop+sc.clientHeight-40)sc.scrollTop=tr.offsetTop-sc.clientHeight/2}
+}
+let fT;$('#fq').addEventListener('input',()=>{clearTimeout(fT);fT=setTimeout(()=>runFind(),hexMode?400:150)});
+$('#fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findNext(e.shiftKey?-1:1)}else if(e.key==='Escape'){e.preventDefault();closeFind()}});
+for(const id of['fcs','frx','fside','fmode'])$('#'+id).addEventListener('change',()=>runFind());
+$('#fNext').onclick=()=>findNext(1);$('#fPrev').onclick=()=>findNext(-1);$('#fClose').onclick=closeFind;$('#bFind').onclick=()=>$('#fbar').hidden?openFind():closeFind();
+/* folder filter */
+let dqT;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{buildQ(e.target.value);$('.dwrap').scrollTop=0;renderDir()},200)});
+$('#dq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';buildQ('');renderDir()}});
+
+/* ---------- inline edit / insert on one side ---------- */
+let BLK=null;
+function blockRange(side,a,b,insertAfter){
+  const k=side==='L'?'l':'r',ys=[];for(let i=a;i<=b;i++)if(rows[i]&&rows[i][k]!=null)ys.push(rows[i][k]);
+  if(insertAfter){let j=b;while(j>=0&&rows[j][k]==null)j--;const p=j>=0?rows[j][k]+1:0;return[p,p]}
+  if(ys.length)return[ys[0],ys[ys.length-1]+1];
+  let j=a-1;while(j>=0&&rows[j][k]==null)j--;const p=j>=0?rows[j][k]+1:0;return[p,p];
+}
+function openBlock(side,a,b,insertAfter,anchor){
+  if(hexMode)return;const s=S[side],[y0,y1]=blockRange(side,a,b,insertAfter);
+  BLK={side,y0,y1};hidePop();
+  $('#blkInfo').textContent=`${side==='L'?'左':'右'}側 · `+(y1>y0?`修改第 ${y0+1}${y1-y0>1?'–'+y1:''} 行`:`在第 ${y0+1} 行插入`);
+  const t=$('#blkT');t.value=s.lines.slice(y0,y1).join('\n');t.rows=Math.min(16,Math.max(3,y1-y0+1));
+  const box=$('#blk'),sc=$('#sc').getBoundingClientRect(),half=(sc.width-44)/2;
+  box.hidden=false;box.style.width=Math.max(320,half-8)+'px';
+  box.style.left=(side==='L'?sc.left+4:sc.left+half+48)+'px';
+  const r=anchor?.getBoundingClientRect();box.style.top=Math.max(sc.top+4,Math.min(innerHeight-box.offsetHeight-8,(r?r.bottom:sc.top+40)+4))+'px';
+  t.focus();if(insertAfter||y1===y0)t.setSelectionRange(0,0);
+}
+function applyBlock(){
+  if(!BLK)return;const {side,y0,y1}=BLK,s=S[side],v=$('#blkT').value;
+  const ins=v===''&&y1===y0?[]:v.split('\n');BLK=null;$('#blk').hidden=true;
+  const old=s.lines.slice(y0,y1);if(ins.length===old.length&&ins.every((x,i)=>x===old[i]))return;
+  snap();s.lines.splice(y0,y1-y0,...ins);s.dirty=true;s.loaded=true;if(!s.name)s.name='未命名';
+  SEL=null;render(true);toast('已修改，按「儲存」寫回檔案');
+}
+const closeBlock=()=>{BLK=null;$('#blk').hidden=true};
+$('#blkOk').onclick=applyBlock;$('#blkX').onclick=closeBlock;
+$('#blkT').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();applyBlock()}else if(e.key==='Escape'){e.preventDefault();closeBlock()}else if(e.key==='Tab'){e.preventDefault();const t=e.target,a=t.selectionStart;t.setRangeText('\t',a,t.selectionEnd,'end')}});
+$('#spE').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,false,$(`#grid tr[data-i="${b}"]`))};
+$('#spI').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,true,$(`#grid tr[data-i="${b}"]`))};
+$('#grid').addEventListener('dblclick',e=>{
+  const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||e.target.closest('button'))return;
+  const ci=td.cellIndex;if(ci===2)return;const side=ci<2?'L':'R',i=+tr.dataset.i;
+  SEL={side,a:i,b:i};paintSel();openBlock(side,i,i,false,tr);
+});
+$('#sc').addEventListener('scroll',()=>{if(BLK)closeBlock()},{passive:true});
+
 /* reload both sides from disk, e.g. to confirm a save */
 let reloadWarn=0;
 async function reloadSides(){
@@ -685,6 +825,9 @@ document.addEventListener('keydown',e=>{
   else if((e.altKey&&e.key==='ArrowUp')||(e.key==='F8'&&e.shiftKey)){e.preventDefault();next(-1)}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!inField){e.preventDefault();doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(editing)setEdit(false);saveDirty()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();openFind()}
+  else if(e.key==='F3'){e.preventDefault();if($('#fbar').hidden)openFind();else findNext(e.shiftKey?-1:1)}
+  else if(e.key==='Escape'&&!$('#fbar').hidden&&!inField){closeFind()}
   else if(e.key==='Escape'&&SEL){SEL=null;paintSel();hidePop()}
   else if((e.ctrlKey||e.metaKey)&&e.key==='c'&&SEL&&!inField&&!getSelection().toString()){e.preventDefault();clip(selText())}
 });
@@ -847,7 +990,10 @@ const dname=X=>{
 const FD='<svg class="fd" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.6h7.3v7.9H1.5z"/></svg>';
 const FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3"/></svg>';
 const SYM={same:'=',diff:'≠',l:'◁',r:'▷',wait:'…',scan:'…'};
-function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,scan:0,t:0};for(const it of nd.f){c[it.s]++;c.t++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
+let qRe=null,qPath=false;
+function buildQ(v){v=v.trim();qPath=v.includes('/');qRe=!v?null:/[*?]/.test(v)?new RegExp('^'+v.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i'):new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i')}
+const qHit=k=>!qRe||qRe.test(qPath?k:k.slice(k.lastIndexOf('/')+1));
+function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,scan:0,t:0,m:0};for(const it of nd.f){c[it.s]++;c.t++;if(qRe&&qHit(it.k))c.m++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
 function dirSt(k){
   const c=k.c,pl=M.L.dirs.has(k.p),pr=M.R.dirs.has(k.p);
   if(pl&&!pr)return settled('R',dirOf(k.p))?'l':'scan';
@@ -862,17 +1008,17 @@ function renderDir(){
   agg(ROOT);const c=ROOT.c,busy=!M.L.done||!M.R.done||metaQ.length||cmpRun;
   dname('L');dname('R');
   $('#bStop').disabled=!busy||DS.stopped;
-  $('#dstat').innerHTML=c.t?`<b>${nf(c.t)}</b> 個檔案 · 不同 <b>${nf(c.diff)}</b> · 只在左 <b>${nf(c.l)}</b> · 只在右 <b>${nf(c.r)}</b> · 相同 ${nf(c.same)}${c.wait+c.scan?` · 待比對 ${nf(c.wait+c.scan)}`:''}${DS.curCmp?`　比對：${esc(DS.curCmp)}`:''}${DS.stopped?' · 已停止':''}`:'';
+  $('#dstat').innerHTML=c.t?`<b>${nf(c.t)}</b> 個檔案 · 不同 <b>${nf(c.diff)}</b> · 只在左 <b>${nf(c.l)}</b> · 只在右 <b>${nf(c.r)}</b> · 相同 ${nf(c.same)}${c.wait+c.scan?` · 待比對 ${nf(c.wait+c.scan)}`:''}${DS.curCmp?`　比對：${esc(DS.curCmp)}`:''}${DS.stopped?' · 已停止':''}${qRe?` · 篩選符合 <b>${nf(c.m)}</b>`:''}`:'';
   DS.rows=[];DS.ids=[];
   if(!c.t&&!ROOT.d.size){DS.empty=`<tr><td colspan="7" class="empty"><b>${M.L.loaded||M.R.loaded?'讀取中…':'選擇或拖放兩個資料夾開始比對'}</b>${M.L.loaded||M.R.loaded?'':'把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。'}</td></tr>`;paintDir();return}
-  const okF=it=>DS.f==='all'||(DS.f==='same'?it.s==='same':DS.f==='orph'?(it.s==='l'||it.s==='r'):it.s!=='same');
-  const okD=(k,st)=>DS.f==='all'||(DS.f==='same'?k.c.same>0||st==='same':DS.f==='orph'?k.c.l+k.c.r>0||st==='l'||st==='r':st!=='same');
+  const okF=it=>qHit(it.k)&&okF0(it),okF0=it=>DS.f==='all'||(DS.f==='same'?it.s==='same':DS.f==='orph'?(it.s==='l'||it.s==='r'):it.s!=='same');
+  const okD=(k,st)=>(!qRe||k.c.m>0||qHit(k.p))&&okD0(k,st),okD0=(k,st)=>DS.f==='all'||(DS.f==='same'?k.c.same>0||st==='same':DS.f==='orph'?k.c.l+k.c.r>0||st==='l'||st==='r':st!=='same');
   DS.dl=[];const R=DS.rows,I=DS.ids;
   const cell=(has,miss,cls,lv,icon,name,size,time)=>has?`<td class="nm ${cls}" style="--lv:${lv}" title="${esc(name)}">${icon}${esc(name)}</td><td class="num ${cls}">${size}</td><td class="tm ${cls}">${time}</td>`:miss?'<td class="x"></td><td class="x"></td><td class="x"></td>':'<td></td><td></td><td></td>';
   const run=(nd,lv)=>{
     for(const k of [...nd.d.values()].sort((a,b)=>cmp(a.n,b.n))){
       const st=dirSt(k);if(!okD(k,st))continue;
-      const op=DS.open.has(k.p),i=DS.dl.push(k)-1,id='d'+k.p;
+      const op=(qRe&&k.c.m>0)||DS.open.has(k.p),i=DS.dl.push(k)-1,id='d'+k.p;
       const hl=M.L.dirs.has(k.p),hr=M.R.dirs.has(k.p),cl=st==='diff'?'df':st==='l'?'or':'',cr=st==='diff'?'df':st==='r'?'or':'';
       const tg=`<span class="tg${op?' op':''}"></span>`+FD;
       R.push(`<tr class="dir" data-d="${i}" data-id="${esc(id)}">${cell(hl,st==='r',cl,lv,tg,k.n,'','')}<td class="mid ${cl||cr}" title="${LBL[st]}">${st==='same'?'':SYM[st]}</td>${cell(hr,st==='l',cr,lv,tg,k.n,'','')}</tr>`);I.push(id);
@@ -1110,14 +1256,15 @@ function buildVis(){
 function rowAt(i){const C=HX.C;let lo=0,hi=C.length-1;while(lo<hi){const md=(lo+hi+1)>>1;if(C[md]<=i)lo=md;else hi=md-1}return HX.R[lo][0]+(i-C[lo])}
 function idxOf(r){const R=HX.R;let lo=0,hi=R.length-1;while(lo<=hi){const md=(lo+hi)>>1;if(r<R[md][0])hi=md-1;else if(r>R[md][1])lo=md+1;else return HX.C[md]+r-R[md][0]}return -1}
 function hunkOf(r){const H=HX.hunks;let lo=0,hi=H.length-1;while(lo<=hi){const md=(lo+hi)>>1;if(r<H[md].r0)hi=md-1;else if(r>H[md].r1)lo=md+1;else return md}return -1}
-function sideCells(x,y,off){
+function sideCells(x,y,off,hl){
   if(off>=x.length)return[false,'<td class="o x"></td><td class="h x"></td><td class="a x"></td>'];
   let hx='',as='',d=false;
   for(let j=0;j<16;j++){
     const i=off+j;if(j===8)hx+=' ';
     if(i>=x.length){hx+='   ';as+=' ';continue}
     const v=x[i];
-    if(i>=y.length||y[i]!==v){d=true;hx+=`<b>${HEX[v]}</b> `;as+=`<b>${ASC[v]}</b>`}else{hx+=HEX[v]+' ';as+=ASC[v]}
+    if(hl&&i>=hl[0]&&i<hl[1]){hx+=`<i class="fh">${HEX[v]}</i> `;as+=`<i class="fh">${ASC[v]}</i>`;if(i>=y.length||y[i]!==v)d=true}
+    else if(i>=y.length||y[i]!==v){d=true;hx+=`<b>${HEX[v]}</b> `;as+=`<b>${ASC[v]}</b>`}else{hx+=HEX[v]+' ';as+=ASC[v]}
   }
   return[d,`<td class="o">${off.toString(16).padStart(8,'0')}</td><td class="h">${hx}</td><td class="a">${as}</td>`];
 }
@@ -1135,7 +1282,7 @@ function paintHex(again){
   if(topPad)out.push(sp(topPad));
   const ch=HX.cur>=0?HX.hunks[HX.cur]:null;let prev=-2;
   for(let i=s;i<e;i++){
-    const r=rowAt(i),off=r*16,[dl,L]=sideCells(HX.a,HX.b,off),[dr,R]=sideCells(HX.b,HX.a,off);
+    const r=rowAt(i),off=r*16,hl=HX.hl,[dl,L]=sideCells(HX.a,HX.b,off,hl&&hl.side==='L'?[hl.off,hl.off+hl.len]:null),[dr,R]=sideCells(HX.b,HX.a,off,hl&&hl.side==='R'?[hl.off,hl.off+hl.len]:null);
     const cls=(dl||dr?'hd':'')+(ch&&r>=ch.r0&&r<=ch.r1?' cur':'')+(r===HX.sel?' sl':'')+(prev>=0&&r!==prev+1?' brk':'');prev=r;
     out.push(`<tr data-r="${r}" class="${cls}">${L}<td class="m"></td>${R}</tr>`);
   }
