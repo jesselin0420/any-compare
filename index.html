@@ -292,7 +292,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v2.4 · 2026-12-07';
+const VER='v2.5 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -541,7 +541,7 @@ const excluded=name=>exRe&&exRe.test(name);
 const keepPath=k=>!exRe||!k.split('/').some(excluded);
 buildEx();
 let fsActive=0;const fsWait=[];
-async function lim(fn){while(fsActive>=16)await new Promise(r=>fsWait.push(r));fsActive++;try{return await fn()}finally{fsActive--;fsWait.shift()?.()}}
+async function lim(fn){while(fsActive>=8)await new Promise(r=>fsWait.push(r));fsActive++;try{return await fn()}finally{fsActive--;fsWait.shift()?.()}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dirOf=k=>{const i=k.lastIndexOf('/');return i<0?'':k.slice(0,i)};
 
@@ -661,11 +661,11 @@ async function kick(){
   }finally{metaRun=false}
   pump();
 }
-async function same(a,b){const C=4<<20;for(let o=0;o<a.size;o+=C){const[x,y]=await Promise.all([a.slice(o,o+C).arrayBuffer(),b.slice(o,o+C).arrayBuffer()]);const u=new Uint8Array(x),v=new Uint8Array(y);for(let i=0;i<u.length;i++)if(u[i]!==v[i])return false}return true}
+async function same(a,b){const C=1<<20;for(let o=0;o<a.size;o+=C){if(DS.stopped)throw new Error('stopped');const[x,y]=await Promise.all([a.slice(o,o+C).arrayBuffer(),b.slice(o,o+C).arrayBuffer()]);const u=new Uint8Array(x),v=new Uint8Array(y);for(let i=0;i<u.length;i++)if(u[i]!==v[i])return false}return true}
 function pump(){
-  while(cmpRun<6&&cmpI<cmpQ.length&&!DS.stopped){
+  while(cmpRun<4&&cmpI<cmpQ.length&&!DS.stopped){
     cmpRun++;
-    (async()=>{while(cmpI<cmpQ.length&&!DS.stopped){const it=cmpQ[cmpI++];if(it.s!=='wait'||!(it.l&&it.r))continue;DS.curCmp=it.k;try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){it.s='diff'}req()}cmpRun--;if(!cmpRun){DS.curCmp='';req()}})();
+    (async()=>{while(cmpI<cmpQ.length&&!DS.stopped){const it=cmpQ[cmpI++];if(it.s!=='wait'||!(it.l&&it.r))continue;DS.curCmp=it.k;try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){if(!DS.stopped)it.s='diff'}req()}cmpRun--;if(!cmpRun){DS.curCmp='';req()}})();
   }
 }
 function requeueAll(){metaQ=[];cmpQ=[];cmpI=0;DS.stopped=false;for(const it of IT.values())if(it.l&&it.r){it.s='wait';metaQ.push(it)}kick();req()}
@@ -771,7 +771,11 @@ document.addEventListener('keydown',e=>{
 });
 $('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
 $('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
-$('#bStop').onclick=()=>{DS.stopped=true;for(const X of['L','R']){const m=M[X];if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}req()};
+function stopAll(){DS.stopped=true;for(const X of['L','R']){const m=M[X];if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}metaQ=[];cmpI=cmpQ.length}
+$('#bStop').onclick=()=>{stopAll();req()};
+/* leaving the page: stop issuing file-system work at once so the tab can close cleanly */
+const shutdown=()=>{stopAll();clearTimeout(rqT);rqT=1};
+addEventListener('pagehide',shutdown);addEventListener('beforeunload',shutdown);
 $('#bExp').onclick=()=>{DS.expandAll=true;DS.open=new Set(DS.nodes.keys());renderDir()};
 $('#bCol').onclick=()=>{DS.expandAll=false;DS.open=new Set(['']);renderDir()};
 $$('#vDir [data-f]').forEach(b=>b.onclick=()=>{DS.f=b.dataset.f;$$('#vDir [data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('.dwrap').scrollTop=0;renderDir()});
