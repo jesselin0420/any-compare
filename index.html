@@ -95,7 +95,9 @@ mark.fd{background:#ffe066;color:#000;border-radius:2px;box-shadow:0 0 0 1px #e0
 #map{position:relative;background:var(--gut);border-right:1px solid var(--rule);cursor:pointer;overflow:hidden}
 .mk{position:absolute;left:3px;right:3px;min-height:2px;background:var(--chgw)}.mk.o{background:var(--orpw)}.mk.c{outline:2px solid var(--acc);outline-offset:0}
 .vp{position:absolute;left:0;right:0;border:1px solid var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);pointer-events:none}
-#sc{overflow:auto;overflow-anchor:none;min-height:0}
+#sc{overflow:auto;overflow-anchor:none;min-height:0;position:relative}
+#colSel{position:absolute;pointer-events:none;background:color-mix(in srgb,var(--acc) 26%,transparent);outline:1px solid var(--acc);z-index:1;min-width:2px}
+body.blockmode #grid td.t{cursor:crosshair}
 #grid{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--fs,13px)/1.45 var(--mono)}
 col.cn{width:52px}col.cm{width:44px}
 #grid td{padding:0;vertical-align:top}
@@ -158,6 +160,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bToL" title="把目前區段從右側複製到左側"><svg viewBox="0 0 20 20"><path d="M17 10H4M9 5l-5 5 5 5"/></svg>複製到左</button>
     <button class="tbtn" id="bToR" title="把目前區段從左側複製到右側"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5"/></svg>複製到右</button>
     <span class="tsep"></span>
+    <button class="tbtn" id="bBlk" aria-pressed="false" title="區塊（欄）選取：拖曳選出矩形，不必整行（也可以按住 Alt 拖曳）"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" stroke-dasharray="2 2"/><path d="M8 8h4v4H8z"/></svg>區塊選取</button>
     <button class="tbtn" id="bEdit" aria-pressed="false" title="直接編輯或貼上文字"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8zM11.5 5.5l3 3"/></svg>編輯</button>
     <button class="tbtn" id="bUndo" title="復原 (Ctrl+Z)" disabled><svg viewBox="0 0 20 20"><path d="M7 4L3 8l4 4M3 8h9a4 4 0 010 8H9"/></svg>復原</button>
     <button class="tbtn" id="bReload" title="從硬碟重新讀取兩邊的檔案（確認存檔結果）"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.5h-3.5"/></svg>重新整理</button>
@@ -187,7 +190,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
   </div>
   <div class="main">
     <div id="map" title="差異地圖：點一下跳到該處"></div>
-    <div id="sc"><table id="grid"></table></div>
+    <div id="sc"><table id="grid"></table><div id="colSel" hidden></div></div>
     <div id="hx" hidden><table id="hg"><colgroup><col class="ho"><col class="hh"><col class="ha"><col class="cm"><col class="ho"><col class="hh"><col class="ha"></colgroup><tbody></tbody></table></div>
     <div id="edit" hidden><textarea id="eL" spellcheck="false" placeholder="貼上左側內容…"></textarea><textarea id="eR" spellcheck="false" placeholder="貼上右側內容…"></textarea></div>
   </div>
@@ -348,13 +351,13 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
-<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v3.0 · 2026-12-07';
+const VER='v3.1 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -492,7 +495,7 @@ function render(keepCur){
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
-  $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();
+  $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();$('#colSel').hidden=true;
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
   pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
@@ -608,6 +611,16 @@ async function openSide(sd){
 }
 /* ---------- line selection: drag over any lines, then copy them to the other side ---------- */
 function paintSel(){
+  const ov=$('#colSel');
+  if(SEL&&SEL.block){
+    for(const tr of $$('#grid tr.ms'))tr.classList.remove('ms','msa');
+    const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),[c0,c1]=colRange(),ta=$(`#grid tr[data-i="${a}"]`),tb=$(`#grid tr[data-i="${b}"]`);
+    if(ta&&tb){const td=ta.cells[SEL.side==='L'?1:4],cw=charW(),g=$('#grid');ov.hidden=false;
+      ov.style.left=(g.offsetLeft+td.offsetLeft+6+c0*cw)+'px';ov.style.width=Math.max(2,(c1-c0)*cw)+'px';
+      ov.style.top=(g.offsetTop+ta.offsetTop)+'px';ov.style.height=(tb.offsetTop+tb.offsetHeight-ta.offsetTop)+'px'}
+    if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=false;return;
+  }
+  ov.hidden=true;
   const a=SEL?Math.min(SEL.a,SEL.b):-1,b=SEL?Math.max(SEL.a,SEL.b):-2;
   for(const tr of $('#grid').tBodies[0]?.rows||[]){const i=+tr.dataset.i;const on=tr.dataset.i!=null&&i>=a&&i<=b;tr.classList.toggle('ms',on);tr.classList.toggle('msa',on&&i===a)}
   if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=!SEL&&!hunks[cur];
@@ -616,14 +629,17 @@ function hidePop(){$('#selPop').hidden=true}
 function showPop(x,y){
   if(!SEL||hexMode)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
   let nl=0,nr=0;for(let i=a;i<=b;i++){if(rows[i].l!=null)nl++;if(rows[i].r!=null)nr++}
-  $('#selInfo').textContent=`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
+  const blk=!!SEL.block;
+  for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI'])$('#'+id).hidden=blk;
+  if(blk){const [c0,c1]=colRange();$('#selInfo').textContent=`區塊 ${b-a+1} 行 × ${c1-c0} 欄（第 ${c0+1}${c1-c0>1?'–'+c1:''} 欄）`;$('#spL').textContent='← 複製到左';$('#spR').textContent='複製到右 →';$('#spL').title='用右側的區塊取代左側同一欄位';$('#spR').title='用左側的區塊取代右側同一欄位'}
+  else $('#selInfo').textContent=`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
   $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
   const p=$('#selPop');p.hidden=false;const w=p.offsetWidth,h=p.offsetHeight;
   p.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';p.style.top=Math.max(6,Math.min(innerHeight-h-6,y+14))+'px';
 }
 /* copy the selected aligned rows from one side over the matching lines of the other */
 function copySel(to){
-  if(!SEL||hexMode)return;const from=to==='R'?'L':'R',kx=from==='L'?'l':'r',ky=to==='L'?'l':'r';
+  if(!SEL||hexMode)return;if(SEL.block)return colCopy(to,false);const from=to==='R'?'L':'R',kx=from==='L'?'l':'r',ky=to==='L'?'l':'r';
   const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),X=S[from],Y=S[to];
   const xs=[],ys=[];for(let i=a;i<=b;i++){if(rows[i][kx]!=null)xs.push(rows[i][kx]);if(rows[i][ky]!=null)ys.push(rows[i][ky])}
   let y0,y1;
@@ -635,20 +651,24 @@ function copySel(to){
   SEL=null;hidePop();render(true);toast(`已把 ${xs.length} 行複製到${to==='L'?'左':'右'}側（${ys.length?`取代 ${ys.length} 行`:'插入'}），按「儲存」寫回檔案`);
 }
 function selText(){
-  if(!SEL)return'';const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),sd=SEL.side,k=sd==='L'?'l':'r',out=[];
+  if(!SEL)return'';if(SEL.block){const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),[c0,c1]=colRange(),k=SEL.side==='L'?'l':'r',out=[];for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(blockOf(S[SEL.side].lines[rows[i][k]],c0,c1));return out.join('\n')}const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),sd=SEL.side,k=sd==='L'?'l':'r',out=[];
   for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(S[sd].lines[rows[i][k]]);return out.join('\n');
 }
 $('#grid').addEventListener('mousedown',e=>{
   if(e.button!==0||e.target.closest('button'))return;
   const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr)return;
   const ci=td.cellIndex;if(ci===2)return;const side=ci<2?'L':'R',i=+tr.dataset.i;
-  if(e.shiftKey&&SEL){SEL.b=i}else SEL={side,a:i,b:i};
+  const blk=e.altKey||blockMode;
+  if(e.shiftKey&&SEL){SEL.b=i;if(SEL.block)SEL.c1=colAt(e.clientX)}
+  else SEL=blk?{side,a:i,b:i,block:true,c0:0,c1:0}:{side,a:i,b:i};
+  if(SEL.block&&!e.shiftKey){SEL.c0=SEL.c1=colAt(e.clientX)}
   dragSel={x:e.clientX,y:e.clientY,moved:false};paintSel();hidePop();e.preventDefault();
 });
 let autoT=0;
 document.addEventListener('mousemove',e=>{
   if(!dragSel)return;
-  if(Math.abs(e.clientY-dragSel.y)>3)dragSel.moved=true;
+  if(Math.abs(e.clientY-dragSel.y)>3||Math.abs(e.clientX-dragSel.x)>3)dragSel.moved=true;
+  if(SEL&&SEL.block){const c=colAt(e.clientX);if(c!==SEL.c1){SEL.c1=c;paintSel()}}
   const sc=$('#sc'),r=sc.getBoundingClientRect();
   clearInterval(autoT);if(e.clientY<r.top+16||e.clientY>r.bottom-16){const d=e.clientY<r.top+16?-18:18;autoT=setInterval(()=>{sc.scrollTop+=d},30)}
   const el=document.elementFromPoint(Math.min(Math.max(e.clientX,r.left+60),r.right-20),Math.min(Math.max(e.clientY,r.top+2),r.bottom-2));
@@ -658,7 +678,7 @@ document.addEventListener('mouseup',e=>{
   if(!dragSel)return;clearInterval(autoT);const d=dragSel;dragSel=null;
   if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
   let diffRow=false;for(let i=a;i<=b;i++)if(rows[i].h>=0){diffRow=true;break}
-  if(d.moved||b>a||diffRow)showPop(e.clientX,e.clientY);else hidePop();
+  if(SEL.block||d.moved||b>a||diffRow)showPop(e.clientX,e.clientY);else hidePop();
 });
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
 $('#spC').onclick=()=>{clip(selText());hidePop()};
@@ -739,6 +759,48 @@ $('#fNext').onclick=()=>findNext(1);$('#fPrev').onclick=()=>findNext(-1);$('#fCl
 let dqT;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{buildQ(e.target.value);$('.dwrap').scrollTop=0;renderDir()},200)});
 $('#dq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';buildQ('');renderDir()}});
 
+/* ---------- block (column) selection ---------- */
+let blockMode=false,cwCache=0,cwFs=0;
+const WIDE=/[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/;
+const vw=(ch,col)=>{if(ch==='\t'){const t=set.tab||4;return t-(col%t)}return WIDE.test(ch)?2:1};
+const vwStr=t=>{let c=0;for(const ch of t)c+=vw(ch,c);return c};
+function charW(){if(cwCache&&cwFs===set.fs)return cwCache;const sp=document.createElement('span');sp.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:var(--fs,13px)/1.45 var(--mono)';sp.textContent='0'.repeat(80);$('#sc').append(sp);cwCache=sp.offsetWidth/80||7.2;cwFs=set.fs;sp.remove();return cwCache}
+function colAt(x){const tr=$(`#grid tr[data-i="${SEL.a}"]`)||$('#grid tr[data-i]');if(!tr)return 0;const td=tr.cells[SEL.side==='L'?1:4],r=td.getBoundingClientRect();return Math.max(0,Math.round((x-r.left-6)/charW()))}
+const colRange=()=>[Math.min(SEL.c0,SEL.c1),Math.max(SEL.c0,SEL.c1)];
+/* visual column -> character index (tabs expanded, CJK counted double) */
+function locate(line,vc){let col=0,i=0;while(i<line.length&&col<vc){const w=vw(line[i],col);if(col+w>vc)break;col+=w;i++}return{i,col,pad:i>=line.length?Math.max(0,vc-col):0}}
+const blockOf=(line,c0,c1)=>line.slice(locate(line,c0).i,locate(line,c1).i);
+function setBlock(line,c0,c1,text,insert,width){
+  const a=locate(line,c0),pre=line.slice(0,a.i)+' '.repeat(a.pad),post=line.slice(insert?a.i:locate(line,c1).i);
+  const pad=post&&width?Math.max(0,width-vwStr(text)):0;return pre+text+' '.repeat(pad)+post;
+}
+function colEach(side,fn){const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),k=side==='L'?'l':'r';let n=0;for(let i=a;i<=b;i++){const li=rows[i][k];if(li==null)continue;if(fn(li,i)!==false)n++}return n}
+function colCopy(to,insert){
+  const from=to==='R'?'L':'R',kx=from==='L'?'l':'r',[c0,c1]=colRange(),X=S[from],Y=S[to],a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
+  const plan=[];let skip=0;
+  for(let i=a;i<=b;i++){const li=rows[i][kx],lj=rows[i][to==='L'?'l':'r'];if(li==null||lj==null){skip++;continue}const t=blockOf(X.lines[li],c0,c1),nl=setBlock(Y.lines[lj],c0,c1,t,insert,c1-c0);if(nl!==Y.lines[lj])plan.push([lj,nl])}
+  if(!plan.length){toast(skip?'對應的位置在另一側沒有內容（斜線區），無法套用區塊':'兩邊這個區塊已經相同');return}
+  snap();for(const [lj,nl] of plan)Y.lines[lj]=nl;Y.dirty=true;Y.loaded=true;
+  SEL=null;hidePop();render(true);toast(`已${insert?'插入':'複製'} ${plan.length} 行的區塊到${to==='L'?'左':'右'}側${skip?`（${skip} 行在另一側沒有內容，已略過）`:''}，按「儲存」寫回檔案`);
+}
+function colDelete(){
+  const side=SEL.side,s=S[side],[c0,c1]=colRange();if(c1===c0){toast('區塊寬度是 0，沒有可刪除的內容');return}
+  const plan=[];colEach(side,li=>{const nl=setBlock(s.lines[li],c0,c1,'',false,0);if(nl!==s.lines[li])plan.push([li,nl])});
+  if(!plan.length)return;snap();for(const [li,nl] of plan)s.lines[li]=nl;s.dirty=true;SEL=null;hidePop();render(true);toast(`已刪除 ${plan.length} 行中的區塊`);
+}
+function colType(){
+  const side=SEL.side,[c0,c1]=colRange(),a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
+  BLK={kind:'col',side,a,b,c0,c1};hidePop();
+  $('#blkInfo').textContent=`${side==='L'?'左':'右'}側 · 第 ${a+1} 到 ${b+1} 列的第 ${c0+1} 欄`+(c1>c0?`（取代 ${c1-c0} 欄）`:'（插入）')+'：輸入一行文字，會套用到每一行';
+  const t=$('#blkT');t.value=c1>c0?blockOf(S[side].lines[rows[a][side==='L'?'l':'r']]??'',c0,c1):'';t.rows=2;
+  const box=$('#blk'),sc=$('#sc').getBoundingClientRect(),half=(sc.width-44)/2,tr=$(`#grid tr[data-i="${b}"]`);
+  box.hidden=false;box.style.width=Math.max(320,half-8)+'px';box.style.left=(side==='L'?sc.left+4:sc.left+half+48)+'px';
+  const r=tr?.getBoundingClientRect();box.style.top=Math.max(sc.top+4,Math.min(innerHeight-box.offsetHeight-8,(r?r.bottom:sc.top+40)+4))+'px';t.focus();t.select();
+}
+$('#bBlk').onclick=()=>{blockMode=!blockMode;$('#bBlk').setAttribute('aria-pressed',blockMode);document.body.classList.toggle('blockmode',blockMode);toast(blockMode?'區塊選取：在左側或右側拖曳選出矩形':'回到整行選取')};
+$('#spBL').onclick=()=>{if(SEL?.block)colCopy('L',true)};$('#spBR').onclick=()=>{if(SEL?.block)colCopy('R',true)};
+$('#spT').onclick=()=>{if(SEL?.block)colType()};$('#spD').onclick=()=>{if(SEL?.block)colDelete()};
+
 /* ---------- inline edit / insert on one side ---------- */
 let BLK=null;
 function blockRange(side,a,b,insertAfter){
@@ -759,7 +821,13 @@ function openBlock(side,a,b,insertAfter,anchor){
   t.focus();if(insertAfter||y1===y0)t.setSelectionRange(0,0);
 }
 function applyBlock(){
-  if(!BLK)return;const {side,y0,y1}=BLK,s=S[side],v=$('#blkT').value;
+  if(!BLK)return;
+  if(BLK.kind==='col'){
+    const {side,a,b,c0,c1}=BLK,s=S[side],txt=$('#blkT').value.split('\n')[0],k=side==='L'?'l':'r';BLK=null;$('#blk').hidden=true;
+    const plan=[];for(let i=a;i<=b;i++){const li=rows[i][k];if(li==null)continue;const nl=setBlock(s.lines[li],c0,c1,txt,c1===c0,0);if(nl!==s.lines[li])plan.push([li,nl])}
+    if(!plan.length)return;snap();for(const [li,nl] of plan)s.lines[li]=nl;s.dirty=true;SEL=null;render(true);toast(`已在 ${plan.length} 行${c1>c0?'取代':'插入'}文字，按「儲存」寫回檔案`);return;
+  }
+  const {side,y0,y1}=BLK,s=S[side],v=$('#blkT').value;
   const ins=v===''&&y1===y0?[]:v.split('\n');BLK=null;$('#blk').hidden=true;
   const old=s.lines.slice(y0,y1);if(ins.length===old.length&&ins.every((x,i)=>x===old[i]))return;
   snap();s.lines.splice(y0,y1-y0,...ins);s.dirty=true;s.loaded=true;if(!s.name)s.name='未命名';
@@ -767,7 +835,7 @@ function applyBlock(){
 }
 const closeBlock=()=>{BLK=null;$('#blk').hidden=true};
 $('#blkOk').onclick=applyBlock;$('#blkX').onclick=closeBlock;
-$('#blkT').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();applyBlock()}else if(e.key==='Escape'){e.preventDefault();closeBlock()}else if(e.key==='Tab'){e.preventDefault();const t=e.target,a=t.selectionStart;t.setRangeText('\t',a,t.selectionEnd,'end')}});
+$('#blkT').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||BLK?.kind==='col')){e.preventDefault();applyBlock()}else if(e.key==='Escape'){e.preventDefault();closeBlock()}else if(e.key==='Tab'){e.preventDefault();const t=e.target,a=t.selectionStart;t.setRangeText('\t',a,t.selectionEnd,'end')}});
 $('#spE').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,false,$(`#grid tr[data-i="${b}"]`))};
 $('#spI').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,true,$(`#grid tr[data-i="${b}"]`))};
 $('#grid').addEventListener('dblclick',e=>{
