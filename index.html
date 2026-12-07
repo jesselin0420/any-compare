@@ -79,7 +79,7 @@ mark.fd{background:#ffe066;color:#000;border-radius:2px;box-shadow:0 0 0 1px #e0
 .ib:hover{background:var(--hov)}
 .ib svg{width:16px;height:16px}
 .sb{display:flex;align-items:center;height:24px;background:var(--chrome);border-top:1px solid var(--rule);font-size:12px;overflow:hidden}
-.sb span{padding:0 10px;border-right:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px}
+.sb>span{padding:0 10px;border-right:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px}
 .sb .grow{flex:1}.sb .ver{border-right:0;color:var(--mute)}
 .sb b{font-weight:600}
 </style>
@@ -168,6 +168,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
+    <button class="tbtn" id="bAI" title="用公司內網的 AI 總結這兩個檔案的差異"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>AI 總結</button>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="fb" id="fbar" hidden>
@@ -215,7 +216,17 @@ col.csz{width:84px}col.cdt{width:138px}col.cst{width:40px}
 #dt td.x{background:repeating-linear-gradient(135deg,var(--gut) 0 4px,transparent 4px 8px)}
 #dt tr.sp td{padding:0;height:auto;background:none}
 td.df{color:var(--dif)}td.df.od{color:var(--mute)}td.or{color:var(--orpT)}
-td.mid{font-weight:700;color:var(--mute)}td.mid.df{color:var(--dif)}td.mid.or{color:var(--orpT)}
+td.mid{font-weight:700;color:var(--mute)}td.pd{color:var(--mute)}
+.sbd{display:grid;grid-template-columns:minmax(0,1fr) 230px auto minmax(0,1fr) auto}
+.pgc{display:flex!important;align-items:center;gap:8px}
+.pg{flex:1;height:9px;background:var(--bg);border:1px solid var(--rule);border-radius:5px;overflow:hidden;position:relative}
+.pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc);transition:width .25s}
+.pg.ind i{width:28%;animation:pgind 1.1s linear infinite}
+@keyframes pgind{from{left:-28%}to{left:100%}}
+#pgTxt{font-weight:400;min-width:6.5em;text-align:right;font-variant-numeric:tabular-nums}
+#dstat em{font-style:normal;color:var(--mute);margin-left:12px}#dstat em:first-child{margin-left:0}
+#dstat b{display:inline-block;min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums;margin-left:4px}
+#sbDL,#sbDR{font-variant-numeric:tabular-nums}td.mid.df{color:var(--dif)}td.mid.or{color:var(--orpT)}
 .tg{display:inline-block;width:14px;height:12px;vertical-align:-1px;position:relative}
 tr.dir .tg::before{content:"";position:absolute;left:3px;top:1px;border:5px solid transparent;border-left:6px solid var(--mute);transition:transform .1s;transform-origin:3px 5px}
 tr.dir .tg.op::before{transform:rotate(90deg)}
@@ -236,6 +247,10 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bExp" title="全部展開"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12"/><path d="M10 7v6M7 10h6"/></svg>展開</button>
     <button class="tbtn" id="bCol" title="全部收合"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12"/><path d="M7 10h6"/></svg>收合</button>
     <span class="tsep"></span>
+    <button class="tbtn" id="bAuto" aria-pressed="true" title="開啟：掃描到就比對。關閉：只列出檔案，選好要比的再按「比對選取」"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 0110.2-4.2M16 10a6 6 0 01-10.2 4.2M14.5 2.5v3.5H11M5.5 17.5V14H9"/></svg>自動比對</button>
+    <button class="tbtn" id="bCmpSel" title="只比對選取的檔案或資料夾"><svg viewBox="0 0 20 20"><path d="M6 8.5h8M6 11.5h8M12 6l-4 8"/><rect x="2.5" y="2.5" width="15" height="15" rx="2" stroke-dasharray="2 2"/></svg>比對選取</button>
+    <button class="tbtn" id="bCmpAll" title="比對所有尚未比對的檔案"><svg viewBox="0 0 20 20"><path d="M4 8h12M4 12h12M13 4L7 16"/></svg>全部比對</button>
+    <span class="tsep"></span>
     <button class="tbtn" id="bDSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <button class="tbtn" id="bCpL" title="把選取的檔案或資料夾從右側複製到左側"><svg viewBox="0 0 20 20"><path d="M17 10H4M9 5l-5 5 5 5"/></svg>複製到左</button>
     <button class="tbtn" id="bCpR" title="把選取的檔案或資料夾從左側複製到右側"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5"/></svg>複製到右</button>
@@ -244,6 +259,7 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bStop" title="停止比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
     <span class="tsep"></span>
     <label class="flt" title="只顯示檔名符合的項目，可用 * 和 ?（含 / 時比對完整路徑）"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg><input id="dq" placeholder="篩選檔名，例如 *.c 或 wifi" spellcheck="false"></label>
+    <button class="tbtn" id="bDAI" title="用公司內網的 AI 總結資料夾比對結果（有選取時只總結選取的項目）"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>AI 總結</button>
     <button class="tbtn" id="bDRules" title="比對方式與排除清單"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="note" id="fileNote" hidden><span>目前是用 <b>file://</b> 直接開啟，Chrome 會限制拖放讀取資料夾，大資料夾也比較慢。建議在 index.html 所在資料夾執行 <code>python -m http.server 8000</code>，再開 <b>http://localhost:8000</b>。也可以先用路徑列右邊的資料夾按鈕。</span><button class="btn" id="noteX">知道了</button></div>
@@ -257,7 +273,7 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <colgroup><col><col class="csz"><col class="cdt"><col class="cst"><col><col class="csz"><col class="cdt"></colgroup>
     <thead><tr><th>名稱</th><th class="r">大小</th><th class="tm">修改時間</th><th class="mid"></th><th>名稱</th><th class="r">大小</th><th class="tm">修改時間</th></tr></thead>
     <tbody></tbody></table></div>
-  <footer class="sb"><span class="grow" id="sbDL"></span><span id="dstat"></span><span class="grow" id="sbDR"></span><span class="ver"></span></footer>
+  <footer class="sb sbd"><span id="sbDL"></span><span class="pgc" id="pgc"><span class="pg" id="pg"><i id="pgBar"></i></span><b id="pgTxt"></b></span><span id="dstat"></span><span id="sbDR"></span><span class="ver"></span></footer>
 </section>
 </div>
 
@@ -285,7 +301,16 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .pre{display:flex;flex-wrap:wrap;gap:6px}
 .pre i{display:inline-block;width:10px;height:10px;margin-right:2px}
 .pre .btn{display:inline-flex;align-items:center;gap:2px}
-.hint{color:var(--mute);font-size:12px;margin:4px 0 0}.warn{color:var(--dif)}
+.hint{color:var(--mute);font-size:12px;margin:4px 0 0}
+.aiwarn{background:light-dark(#fff1f0,#3a1d1d);border:1px solid var(--dif);padding:6px 10px;border-radius:3px;font-size:12px;line-height:1.6}
+.aiwarn code,.aiout code{font-family:var(--mono);background:var(--gut);padding:0 3px;border-radius:2px}
+.aiin{flex:1;max-width:460px;height:26px;border:1px solid var(--rule);background:var(--bg);padding:0 7px;border-radius:2px}
+#aiSet summary{cursor:pointer;margin:6px 0;color:var(--mute)}
+.aiout{min-height:220px;max-height:52vh;overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:3px;padding:8px 14px;margin-top:6px;line-height:1.65;font-size:14px}
+.aiout:empty::before{content:"按「開始總結」後，結果會顯示在這裡。";color:var(--mute)}
+.aiout h4{margin:12px 0 4px;font-size:15px}.aiout p{margin:4px 0}.aiout ul,.aiout ol{margin:4px 0;padding-left:22px}
+.aiout pre{background:var(--gut);padding:6px 8px;overflow:auto;font:12px/1.5 var(--mono)}
+#aiStatus.ok{color:light-dark(#18794e,#6fd3a0)}#aiStatus.err{color:var(--dif)}.warn{color:var(--dif)}
 .demo{font:var(--fs,13px)/1.5 var(--mono);border:1px solid var(--rule);margin:6px 0;background:var(--bg)}
 .demo div{padding:0 8px;white-space:pre}
 </style>
@@ -318,6 +343,22 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
   <div class="bd2"><p id="cpMsg" style="margin:10px 0"></p><pre id="cpList" style="max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--rule);padding:6px 8px;margin:0;font:12px/1.5 var(--mono)"></pre>
   <p class="hint">Chrome 無法保留原本的修改時間，複製後的檔案時間會是現在；之後按「重新整理」時，快速模式可能會把它們判為不同，改用完整模式即可確認內容相同。</p></div>
   <footer><span></span><button class="btn pri" id="cpGo">複製</button></footer>
+</dialog>
+<dialog id="dlgAI" style="width:min(920px,96vw)">
+  <header><h2 id="aiTitle">AI 總結</h2><button class="btn" data-close>關閉</button></header>
+  <div class="bd2">
+    <p class="hint" style="margin-top:10px">需要<b>連上公司內網</b>：比對內容會送到公司內部的 LLM 伺服器（和 minicom 共用設定），不會送到外部網路。</p>
+    <p class="aiwarn" id="aiMixed" hidden></p>
+    <details id="aiSet"><summary>伺服器設定（API 位址 / Key / 模型）</summary>
+      <div class="row"><span>API 位址</span><input id="aiBase" class="aiin" spellcheck="false"></div>
+      <div class="row"><span>API Key</span><input id="aiKey" class="aiin" type="password" placeholder="sk-..." spellcheck="false"></div>
+      <div class="row"><span>模型</span><span style="display:flex;gap:6px"><select id="aiModel"></select><button class="btn" id="aiLoad">讀取模型</button></span></div>
+    </details>
+    <div class="row" id="aiDirOpts"><span>範圍 <select id="aiScope"></select></span><label class="chk"><input type="checkbox" id="aiDiffs" checked>附上文字檔的差異內容（最多 20 個檔案）</label></div>
+    <div class="row col"><textarea id="aiQ" rows="2" placeholder="補充說明（選填），例如：左邊是舊版、右邊是新版；請特別注意 device tree 和 defconfig 的改動" style="min-height:0;font-family:var(--ui)"></textarea></div>
+    <div id="aiOut" class="aiout"></div>
+  </div>
+  <footer><span id="aiStatus" class="hint" style="margin:0;align-self:center"></span><span style="display:flex;gap:6px"><button class="btn" id="aiCopy">複製</button><button class="btn" id="aiStop" hidden>停止</button><button class="btn pri" id="aiRun">開始總結</button></span></footer>
 </dialog>
 <dialog id="dlg">
   <header><h2>選項</h2><button class="btn" data-close>關閉</button></header>
@@ -357,7 +398,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.1 · 2026-12-07';
+const VER='v3.2 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -902,13 +943,13 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
 const DEFEX='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
-const DS={f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
-try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex}catch(e){}
-const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex}))}catch(e){}};
+const DS={auto:true,f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
+try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex;if(o.auto===false)DS.auto=false}catch(e){}
+const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex,auto:DS.auto}))}catch(e){}};
 const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const DTF=new Intl.DateTimeFormat('zh-TW',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 const fdt=f=>f?DTF.format(f.lastModified):'';
-const LBL={same:'相同',diff:'不同',l:'只在左',r:'只在右',wait:'比對中…',scan:'掃描中…'};
+const LBL={same:'相同',diff:'不同',l:'只在左',r:'只在右',wait:'比對中…',scan:'掃描中…',pend:'未比對'};
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const nf=n=>n.toLocaleString('en-US');
 let exRe=null;
@@ -936,7 +977,7 @@ function ensureDir(p){
 /* is directory D known to be missing (or fully listed) on side X? */
 function settled(X,D){const m=M[X];if(m.done)return true;let p=D;while(!m.dirs.has(p))p=dirOf(p);return m.scanned.has(p)}
 function upd(it){
-  if(it.l&&it.r){if(it.s!=='same'&&it.s!=='diff'&&it.s!=='wait'){it.s='wait';metaQ.push(it);kick()}}
+  if(it.l&&it.r){if(it.s!=='same'&&it.s!=='diff'&&it.s!=='wait'){if(DS.auto||it.copied){it.s='wait';metaQ.push(it);kick()}else it.s='pend'}}
   else{const X=it.l?'R':'L';it.s=settled(X,dirOf(it.k))?(it.l?'l':'r'):'scan'}
 }
 function addFile(X,k,f){
@@ -1096,29 +1137,34 @@ function pump(){
     (async()=>{while(cmpI<cmpQ.length&&!DS.stopped){const it=cmpQ[cmpI++];if(it.s!=='wait'||!(it.l&&it.r))continue;DS.curCmp=it.k;try{it.s=await same(it.l,it.r)?'same':'diff'}catch(e){if(!DS.stopped)it.s='diff'}req()}cmpRun--;if(!cmpRun){DS.curCmp='';req()}})();
   }
 }
-function requeueAll(){metaQ=[];cmpQ=[];cmpI=0;DS.stopped=false;for(const it of IT.values())if(it.l&&it.r){it.s='wait';metaQ.push(it)}kick();req()}
+function requeueAll(){metaQ=[];cmpQ=[];cmpI=0;DS.stopped=false;for(const it of IT.values())if(it.l&&it.r&&(DS.auto||it.s!=='pend')){it.s='wait';metaQ.push(it)}kick();req()}
+function compareItems(list){let n=0;DS.stopped=false;for(const it of list)if(it.l&&it.r&&it.s!=='wait'){it.s='wait';it.fl=null;metaQ.push(it);n++}if(n)kick();req();return n}
+function selectedItems(){const set=new Set;for(const id of DS.selSet){if(id[0]==='f'){const it=DS.byIx[+id.slice(1)];if(it)set.add(it)}else{const p=id.slice(1);for(const it of IT.values())if(it.k.startsWith(p+'/'))set.add(it)}}return[...set]}
 
 /* status bar */
 const dname=X=>{
   const m=M[X];if($('#n'+X).value!==(m.name||'')){$('#n'+X).value=m.name||'';if(typeof renderTabs==='function'&&$('#tabbar'))setTimeout(renderTabs)}
   const sec=(((m.done?m.t1:performance.now())-m.t0)/1000).toFixed(1);
-  $('#sbD'+X).textContent=!m.loaded?'':m.done?`${X==='L'?'左':'右'}：${nf(m.count)} 個檔案、${nf(m.dcount)} 個資料夾${m.skip?`，排除 ${nf(m.skip)}`:''}${m.err?`，${m.err} 個無法讀取已略過`:''}（${sec} 秒）`
-    :`掃描中：${m.cur?m.cur+'/':'/'}　${nf(m.count)} 個檔案（${sec} 秒）`;
+  const el=$('#sbD'+X),side=X==='L'?'左':'右';
+  el.textContent=!m.loaded?'':m.done?`${side}　${nf(m.count)} 檔 · ${nf(m.dcount)} 夾 · ${sec} 秒${m.skip?` · 排除 ${nf(m.skip)}`:''}${m.err?` · 略過 ${m.err}`:''}`
+    :`${side}　掃描 ${nf(m.count)} 檔 · ${sec} 秒 · ${m.cur||'/'}`;
+  el.title=m.loaded?(m.done?el.textContent:'目前掃描：'+(m.cur||'/')):'';
 };
 
 /* rendering (virtual rows) */
 const FD='<svg class="fd" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.2l1.5 1.6h7.3v7.9H1.5z"/></svg>';
 const FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3"/></svg>';
-const SYM={same:'=',diff:'≠',l:'◁',r:'▷',wait:'…',scan:'…'};
+const SYM={same:'=',diff:'≠',l:'◁',r:'▷',wait:'…',scan:'…',pend:'?'};
 let qRe=null,qPath=false;
 function buildQ(v){v=v.trim();qPath=v.includes('/');qRe=!v?null:/[*?]/.test(v)?new RegExp('^'+v.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i'):new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i')}
 const qHit=k=>!qRe||qRe.test(qPath?k:k.slice(k.lastIndexOf('/')+1));
-function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,scan:0,t:0,m:0};for(const it of nd.f){c[it.s]++;c.t++;if(qRe&&qHit(it.k))c.m++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
+function agg(nd){const c={same:0,diff:0,l:0,r:0,wait:0,scan:0,pend:0,t:0,m:0};for(const it of nd.f){c[it.s]++;c.t++;if(qRe&&qHit(it.k))c.m++}for(const k of nd.d.values()){const x=agg(k);for(const q in c)c[q]+=x[q]}nd.c=c;return c}
 function dirSt(k){
   const c=k.c,pl=M.L.dirs.has(k.p),pr=M.R.dirs.has(k.p);
   if(pl&&!pr)return settled('R',dirOf(k.p))?'l':'scan';
   if(pr&&!pl)return settled('L',dirOf(k.p))?'r':'scan';
   if(c.scan||c.wait||!M.L.scanned.has(k.p)&&!M.L.done||!M.R.scanned.has(k.p)&&!M.R.done)return c.diff+c.l+c.r?'diff':'wait';
+  if(c.pend)return c.diff+c.l+c.r?'diff':'pend';
   return c.diff+c.l+c.r?'diff':'same';
 }
 let rqT=0;const req=()=>{if(!rqT)rqT=setTimeout(()=>{rqT=0;renderDir()},Math.max(250,(DS.rt||0)*5))};
@@ -1128,7 +1174,14 @@ function renderDir(){
   agg(ROOT);const c=ROOT.c,busy=!M.L.done||!M.R.done||metaQ.length||cmpRun;
   dname('L');dname('R');
   $('#bStop').disabled=!busy||DS.stopped;
-  $('#dstat').innerHTML=c.t?`<b>${nf(c.t)}</b> 個檔案 · 不同 <b>${nf(c.diff)}</b> · 只在左 <b>${nf(c.l)}</b> · 只在右 <b>${nf(c.r)}</b> · 相同 ${nf(c.same)}${c.wait+c.scan?` · 待比對 ${nf(c.wait+c.scan)}`:''}${DS.curCmp?`　比對：${esc(DS.curCmp)}`:''}${DS.stopped?' · 已停止':''}${qRe?` · 篩選符合 <b>${nf(c.m)}</b>`:''}`:'';
+  const sc_=(l,v)=>`<em>${l}</em><b>${nf(v)}</b>`;
+  $('#dstat').innerHTML=c.t?sc_('檔案',c.t)+sc_('不同',c.diff)+sc_('只在左',c.l)+sc_('只在右',c.r)+sc_('相同',c.same)+(c.pend?sc_('未比對',c.pend):'')+(qRe?sc_('符合',c.m):''):'';
+  const scanning=['L','R'].filter(X=>M[X].loaded&&!M[X].done),pg=$('#pg');let pct=-1,label='';
+  if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0;label=`掃描 ${Math.floor(pct)}%`}
+  else if(c.wait){const done=c.same+c.diff;pct=done/(done+c.wait)*100;label=`比對 ${Math.floor(pct)}%`}
+  else if(c.t){pct=100;label=DS.stopped?'已停止':c.pend?'等待選取':'完成'}
+  pg.classList.toggle('ind',!!scanning.length&&pct<1);$('#pgBar').style.width=(pct<0?0:pct)+'%';$('#pgTxt').textContent=label;
+  $('#pgc').title=DS.curCmp?'比對：'+DS.curCmp:scanning.length?'掃描進度以「已列出的資料夾 / 目前找到的資料夾」估算':'';
   DS.rows=[];DS.ids=[];
   if(!c.t&&!ROOT.d.size){DS.empty=`<tr><td colspan="7" class="empty"><b>${M.L.loaded||M.R.loaded?'讀取中…':'選擇或拖放兩個資料夾開始比對'}</b>${M.L.loaded||M.R.loaded?'':'把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。'}</td></tr>`;paintDir();return}
   const okF=it=>qHit(it.k)&&okF0(it),okF0=it=>DS.f==='all'||(DS.f==='same'?it.s==='same':DS.f==='orph'?(it.s==='l'||it.s==='r'):it.s!=='same');
@@ -1151,7 +1204,7 @@ function renderDir(){
       else if(it.s==='l')cl='or';else if(it.s==='r')cr='or';
       const pad='<span class="tg"></span>'+FI;
       it.fl??=[fmt(it.l?.size),fdt(it.l),fmt(it.r?.size),fdt(it.r)];
-      R.push(`<tr data-i="${it.ix}" data-id="${id}">${cell(!!it.l,it.s==='r',cl,lv,pad,n,it.fl[0],it.fl[1])}<td class="mid ${it.s==='diff'?'df':it.s==='l'||it.s==='r'?'or':''}" title="${LBL[it.s]}">${SYM[it.s]}</td>${cell(!!it.r,it.s==='l',cr,lv,pad,n,it.fl[2],it.fl[3])}</tr>`);I.push(id);
+      R.push(`<tr data-i="${it.ix}" data-id="${id}">${cell(!!it.l,it.s==='r',cl,lv,pad,n,it.fl[0],it.fl[1])}<td class="mid ${it.s==='diff'?'df':it.s==='l'||it.s==='r'?'or':it.s==='pend'?'pd':''}" title="${LBL[it.s]}">${SYM[it.s]}</td>${cell(!!it.r,it.s==='l',cr,lv,pad,n,it.fl[2],it.fl[3])}</tr>`);I.push(id);
     }
   };
   run(ROOT,0);
@@ -1250,6 +1303,13 @@ $('#cpGo').onclick=async()=>{
   dname(j.to);req();
   toast(`已複製 ${nf(done-err)} 個檔案${err?`，${err} 個失敗`:''}（${((performance.now()-t0)/1000).toFixed(1)} 秒）`);
 };
+$('#bAuto').setAttribute('aria-pressed',DS.auto);
+function stopCompare(){metaQ=[];cmpI=cmpQ.length;DS.curCmp=''}
+$('#bAuto').onclick=()=>{DS.auto=!DS.auto;saveDir();$('#bAuto').setAttribute('aria-pressed',DS.auto);
+  if(DS.auto){const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(n?`開始比對其餘 ${nf(n)} 個檔案`:'自動比對已開啟')}
+  else{stopCompare();for(const it of IT.values())if(it.s==='wait')it.s='pend';req();toast('自動比對已關閉：選取檔案或資料夾後按「比對選取」')}};
+$('#bCmpSel').onclick=()=>{if(!DS.selSet.size){toast('請先選取要比對的檔案或資料夾（Ctrl / Shift 可多選）');return}const n=compareItems(selectedItems());toast(n?`比對 ${nf(n)} 個檔案`:'選取的項目沒有兩邊都有的檔案')};
+$('#bCmpAll').onclick=()=>{const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(n?`比對 ${nf(n)} 個檔案`:'沒有尚未比對的檔案')};
 $('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
 $('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
 function stopAll(){DS.stopped=true;for(const X of['L','R']){const m=M[X];if(m.worker){m.worker.terminate();m.worker=null}if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}metaQ=[];cmpI=cmpQ.length}
@@ -1453,6 +1513,148 @@ $('#bHex').onclick=()=>{
   const on=!hexMode;hexForce=on;
   if(!on)for(const sd of['L','R']){const s=S[sd];if(s.buf&&s.bin&&!s.lines.length){setText(sd,decode(sd))}}
   if(editing)setEdit(false);render();
+};
+
+/* ---------- AI summary: company LAN LLM (OpenAI-compatible, e.g. New API) — same settings key as minicom ---------- */
+const AI_KEY='ai_log_settings';
+const AIS={base:'http://192.168.31.65:3000/v1',key:'',model:'',models:['gpt-oss-20b','qwen3.8-27b']};
+try{Object.assign(AIS,JSON.parse(localStorage.getItem(AI_KEY))||{})}catch(e){}
+const aiSave=()=>{try{const o=JSON.parse(localStorage.getItem(AI_KEY)||'{}');localStorage.setItem(AI_KEY,JSON.stringify({...o,base:AIS.base,key:AIS.key,model:AIS.model,models:AIS.models}))}catch(e){}};
+let AIK='text',aiReader=null,aiStopped=false;
+const aiBase=()=>$('#aiBase').value.trim().replace(/\/+$/,'');
+function aiKeyClean(){const k=$('#aiKey').value.replace(/[\s　​-‍⁠﻿]/g,'');$('#aiKey').value=k;return k}
+function aiHeaders(){const k=aiKeyClean();if(/[^\x21-\x7E]/.test(k))throw new Error('KEYCHAR');return{'Content-Type':'application/json','Authorization':'Bearer '+k}}
+const aiMixed=()=>location.protocol==='https:'&&/^http:/i.test(aiBase());
+function aiCheckMixed(){
+  const w=$('#aiMixed');w.hidden=!aiMixed();
+  w.innerHTML='這個頁面是 HTTPS，瀏覽器預設會擋它連到 <code>http://</code> 的內網伺服器。請擇一處理：<br>① Chrome：點網址列左邊的圖示 → <b>網站設定</b> → 把 <b>不安全的內容</b> 改成 <b>允許</b>，再重新整理；若跳出「存取區域網路裝置」的詢問，請選允許。<br>② 在本機用 <code>python -m http.server</code> 開啟 index.html（http://localhost）。';
+}
+function aiErr(e){
+  const m=String((e&&e.message)||e);
+  if(m==='KEYCHAR')return'API Key 裡有中文、全形或其他非英數字元，請清空後重新貼上（輸入法切到英文半形）。';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return aiMixed()?'連線被瀏覽器擋住（HTTPS 頁面連 http 內網），請照上方紅框的方法處理。':'連不上 LLM 伺服器：請確認已連上公司內網、API 位址正確；若都正確，可能是伺服器未開啟跨網域（CORS）。';
+  if(m.startsWith('401'))return'API Key 錯誤或已失效（401）。';
+  if(m.startsWith('404'))return'找不到模型或網址錯誤（404）：'+m.slice(4,200);
+  if(m.startsWith('413')||/context|too long|maximum/i.test(m))return'送出的內容超過模型可處理的長度，請縮小範圍（選取部分檔案）或取消「附上差異內容」。';
+  return'錯誤：'+m.slice(0,300);
+}
+const aiStatus=(t,c='')=>{const s=$('#aiStatus');s.textContent=t;s.className='hint '+c};
+function aiModels(){$('#aiModel').innerHTML=AIS.models.map(m=>`<option>${esc(m)}</option>`).join('');if(AIS.models.includes(AIS.model))$('#aiModel').value=AIS.model}
+$('#aiBase').value=AIS.base;$('#aiKey').value=AIS.key;aiModels();
+$('#aiBase').addEventListener('change',()=>{AIS.base=$('#aiBase').value.trim();aiSave();aiCheckMixed()});
+$('#aiKey').addEventListener('change',()=>{AIS.key=aiKeyClean();aiSave()});
+$('#aiModel').addEventListener('change',()=>{AIS.model=$('#aiModel').value;aiSave()});
+$('#aiLoad').onclick=async()=>{
+  try{const r=await fetch(aiBase()+'/models',{headers:aiHeaders()});if(!r.ok)throw new Error(r.status+' '+await r.text());
+    AIS.models=(await r.json()).data.map(m=>m.id).sort();aiSave();aiModels();aiStatus(`讀到 ${AIS.models.length} 個模型`,'ok')}
+  catch(e){aiStatus(aiErr(e),'err')}
+};
+/* unified diff (3 lines of context) */
+function unified(a,b,na,nb,ctx=3){
+  const ops=diff(a,b),pos=[];let ai=0,bj=0;for(const o of ops){pos.push([ai,bj]);if(o[0]!==2)ai++;if(o[0]!==1)bj++}
+  const rg=[];ops.forEach((o,k)=>{if(o[0]){const s=Math.max(0,k-ctx),e=Math.min(ops.length-1,k+ctx);if(rg.length&&rg[rg.length-1][1]>=s-1)rg[rg.length-1][1]=e;else rg.push([s,e])}});
+  if(!rg.length)return'';
+  const out=[`--- ${na}`,`+++ ${nb}`];
+  for(const [s,e] of rg){
+    let al=0,bl=0;const body=[];
+    for(let k=s;k<=e;k++){const [o,i,j]=ops[k];if(o===0){body.push(' '+a[i]);al++;bl++}else if(o===1){body.push('-'+a[i]);al++}else{body.push('+'+b[j]);bl++}}
+    out.push(`@@ -${pos[s][0]+1},${al} +${pos[s][1]+1},${bl} @@`,...body);
+  }
+  return out.join('\n');
+}
+const cut=(t,n)=>t.length>n?t.slice(0,n)+`\n…（後面還有 ${nf(t.length-n)} 個字元未送出）`:t;
+const SYS_COMMON='只根據提供的內容推論，不確定的地方要明說，不要編造不存在的變更。用繁體中文回答，技術名詞保留英文。';
+const SYS_TEXT='你是資深軟體／嵌入式工程師，負責 code review。以下是兩個檔案的差異（unified diff：「-」是左側、「+」是右側）。\n回答格式：\n## 總覽\n一兩句說明這次修改的目的與範圍\n## 主要變更\n依功能或區塊條列，具體指出改了什麼（函式、設定值、參數、條件）\n## 可能影響與風險\n## 建議檢查\n'+SYS_COMMON;
+const SYS_DIR='你是資深軟體／嵌入式工程師，負責 code review。以下是兩個資料夾的比對結果：內容不同、只在左側、只在右側的檔案清單，可能附上部分文字檔的 unified diff（「-」是左側、「+」是右側）。\n回答格式：\n## 總覽\n數量統計與一兩句整體判斷\n## 主要變更\n依目錄或模組歸納，說明各部分改了什麼\n## 只在一側的檔案\n歸納新增或移除了哪些東西\n## 可能影響與風險\n## 建議檢查\n'+SYS_COMMON;
+async function aiPayloadText(){
+  const nl=S.L.fname||S.L.name||'左側',nr=S.R.fname||S.R.name||'右側';
+  if(!S.L.loaded&&!S.R.loaded)throw new Error('NOFILE');
+  if(hexMode&&HX){
+    const H=HX.hunks.slice(0,60),row=(x,o)=>Array.from(x.subarray(o,o+16),v=>HEX[v]).join(' ');
+    return{sys:SYS_TEXT,user:`二進位檔比對（十六進位，同位移逐位元組比較）\n左側：${nl}（${nf(HX.a.length)} bytes）\n右側：${nr}（${nf(HX.b.length)} bytes）\n差異區段 ${nf(HX.hunks.length)} 個，不同位元組 ${nf(HX.diffBytes)} 個。\n前 ${H.length} 個差異區段：\n`+H.map(h=>`0x${(h.r0*16).toString(16)}–0x${(h.r1*16+15).toString(16)}\n  左 ${row(HX.a,h.r0*16)}\n  右 ${row(HX.b,h.r0*16)}`).join('\n'),info:`二進位：${HX.hunks.length} 個差異區段`};
+  }
+  const u=unified(S.L.lines,S.R.lines,nl,nr);
+  if(!u)return{sys:SYS_TEXT,user:`左側 ${nl} 和右側 ${nr} 的內容相同。`,info:'兩邊內容相同'};
+  return{sys:SYS_TEXT,user:`左側：${nl}（${S.L.lines.length} 行）\n右側：${nr}（${S.R.lines.length} 行）\n差異區段 ${hunks.length} 個。\n\n\`\`\`diff\n${cut(u,60000)}\n\`\`\``,info:`${hunks.length} 個差異區段，diff 約 ${nf(Math.min(u.length,60000))} 字元`};
+}
+async function aiPayloadDir(){
+  const items=$('#aiScope').value==='sel'&&DS.selSet.size?selectedItems():[...IT.values()];if(!items.length)throw new Error('NOFILE');
+  const by=s=>items.filter(i=>i.s===s).sort((a,b)=>cmp(a.k,b.k)),D=by('diff'),Lo=by('l'),Ro=by('r'),pend=items.filter(i=>!['same','diff','l','r'].includes(i.s)).length;
+  const list=(arr,f,n=400)=>arr.slice(0,n).map(f).join('\n')+(arr.length>n?`\n…另外 ${arr.length-n} 個`:'');
+  let u=`左側資料夾：${M.L.name||'—'}\n右側資料夾：${M.R.name||'—'}\n比對方式：${DS.mode==='quick'?'快速（大小＋修改時間）':'完整（逐位元組）'}\n範圍：${$('#aiScope').value==='sel'?'使用者選取的項目':'全部'}，共 ${nf(items.length)} 個檔案：不同 ${D.length}、只在左 ${Lo.length}、只在右 ${Ro.length}、相同 ${items.filter(i=>i.s==='same').length}${pend?`、尚未比對 ${pend}`:''}\n`;
+  u+=`\n## 內容不同的檔案\n`+(list(D,i=>`${i.k}  （左 ${fmt(i.l.size)} ${fdt(i.l)} → 右 ${fmt(i.r.size)} ${fdt(i.r)}）`)||'（無）');
+  u+=`\n\n## 只在左側\n`+(list(Lo,i=>i.k)||'（無）')+`\n\n## 只在右側\n`+(list(Ro,i=>i.k)||'（無）');
+  let sent=0;
+  if($('#aiDiffs').checked&&D.length){
+    let budget=45000;const parts=[];
+    for(const it of D.slice().sort((a,b)=>a.l.size+a.r.size-b.l.size-b.r.size)){
+      if(budget<2000||sent>=20)break;if(it.l.size>400000||it.r.size>400000)continue;
+      aiStatus(`讀取差異：${it.k}`);
+      try{
+        const [ba,bb]=await Promise.all([it.l.arrayBuffer(),it.r.arrayBuffer()]),ua=new Uint8Array(ba,0,Math.min(8000,ba.byteLength)),ub=new Uint8Array(bb,0,Math.min(8000,bb.byteLength));
+        if(ua.includes(0)||ub.includes(0))continue;
+        const td=new TextDecoder(),sp=t=>{const l=t.split(/\r\n|\r|\n/);if(l.length&&l[l.length-1]==='')l.pop();return l};
+        const d=unified(sp(td.decode(ba)),sp(td.decode(bb)),'左/'+it.k,'右/'+it.k);if(!d)continue;
+        const piece=cut(d,Math.min(budget,12000));parts.push(piece);budget-=piece.length;sent++;
+      }catch(e){}
+    }
+    if(parts.length)u+=`\n\n## 部分文字檔的差異（${sent} 個）\n\`\`\`diff\n${parts.join('\n\n')}\n\`\`\``;
+  }
+  return{sys:SYS_DIR,user:u,info:`${nf(items.length)} 個檔案，附上 ${sent} 個檔案的差異內容`};
+}
+function md(t){
+  const lines=esc(t).split('\n'),out=[];let inCode=false,list=null;
+  const inl=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  const close=()=>{if(list){out.push(`</${list}>`);list=null}};
+  for(const l of lines){
+    if(/^```/.test(l)){close();out.push(inCode?'</pre>':'<pre>');inCode=!inCode;continue}
+    if(inCode){out.push(l+'\n');continue}
+    let m;
+    if((m=l.match(/^#{1,6}\s+(.*)/))){close();out.push(`<h4>${inl(m[1])}</h4>`)}
+    else if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(list!=='ul'){close();out.push('<ul>');list='ul'}out.push(`<li>${inl(m[1])}</li>`)}
+    else if((m=l.match(/^\s*\d+[.)]\s+(.*)/))){if(list!=='ol'){close();out.push('<ol>');list='ol'}out.push(`<li>${inl(m[1])}</li>`)}
+    else if(!l.trim())close();
+    else{close();out.push(`<p>${inl(l)}</p>`)}
+  }
+  close();if(inCode)out.push('</pre>');return out.join('');
+}
+function openAI(kind){
+  AIK=kind;$('#aiDirOpts').hidden=kind!=='folder';
+  if(kind==='folder'){const n=DS.selSet.size;$('#aiScope').innerHTML=`<option value="all">全部檔案</option>${n?`<option value="sel">選取的 ${n} 個項目</option>`:''}`;$('#aiScope').value=n?'sel':'all'}
+  $('#aiTitle').textContent=kind==='folder'?`AI 總結：資料夾比對（${M.L.name||'—'} ↔ ${M.R.name||'—'}）`:`AI 總結：${S.L.fname||S.L.name||'左'} ↔ ${S.R.fname||S.R.name||'右'}`;
+  aiCheckMixed();if(!AIS.key)$('#aiSet').open=true;
+  $('#dlgAI').showModal();
+}
+$('#bAI').onclick=()=>openAI('text');$('#bDAI').onclick=()=>openAI('folder');
+$('#aiStop').onclick=()=>{aiStopped=true;aiReader?.cancel().catch(()=>{})};
+$('#aiCopy').onclick=()=>clip($('#aiOut').innerText);
+$('#aiRun').onclick=async()=>{
+  if(!$('#aiKey').value.trim()){$('#aiSet').open=true;aiStatus('請先在「伺服器設定」填入 API Key','err');return}
+  let P;
+  try{aiStatus('準備資料…');P=AIK==='folder'?await aiPayloadDir():await aiPayloadText()}
+  catch(e){aiStatus(e.message==='NOFILE'?(AIK==='folder'?'請先載入兩個資料夾':'請先開啟要比對的檔案'):'準備資料失敗：'+e.message,'err');return}
+  const q=$('#aiQ').value.trim(),user=(q?'補充說明：'+q+'\n\n':'')+P.user;
+  const out=$('#aiOut');out.innerHTML='';aiStopped=false;$('#aiRun').disabled=true;$('#aiStop').hidden=false;
+  aiStatus(`送出中…（${P.info}）`);const t0=Date.now();let text='',raf=0;
+  try{
+    const r=await fetch(aiBase()+'/chat/completions',{method:'POST',headers:aiHeaders(),body:JSON.stringify({model:$('#aiModel').value,stream:true,temperature:0.2,messages:[{role:'system',content:P.sys},{role:'user',content:user}]})});
+    if(!r.ok)throw new Error(r.status+' '+await r.text());
+    aiReader=r.body.getReader();const dec=new TextDecoder();let buf='';
+    for(;;){
+      const {done,value}=await aiReader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+      for(const l of ls){
+        if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
+        try{const x=JSON.parse(d).choices?.[0]?.delta||{};
+          if(x.content){text+=x.content;aiStatus('總結中…');if(!raf)raf=requestAnimationFrame(()=>{raf=0;out.innerHTML=md(text);out.scrollTop=out.scrollHeight})}
+          else if(x.reasoning_content||x.reasoning)aiStatus('模型思考中…');
+        }catch(e){}
+      }
+    }
+    out.innerHTML=md(text);
+    aiStatus(aiStopped?'已停止':`完成（${((Date.now()-t0)/1000).toFixed(1)} 秒；${P.info}）`,aiStopped?'':'ok');
+  }catch(e){aiStatus(aiStopped?'已停止':aiErr(e),aiStopped?'':'err')}
+  finally{aiReader=null;$('#aiRun').disabled=false;$('#aiStop').hidden=true}
 };
 
 /* ---------- session tabs (one folder compare + any number of text compares) ---------- */
