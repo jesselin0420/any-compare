@@ -139,15 +139,16 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <span class="tsep"></span>
     <button class="tbtn" id="bEdit" aria-pressed="false" title="直接編輯或貼上文字"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8zM11.5 5.5l3 3"/></svg>編輯</button>
     <button class="tbtn" id="bUndo" title="復原 (Ctrl+Z)" disabled><svg viewBox="0 0 20 20"><path d="M7 4L3 8l4 4M3 8h9a4 4 0 010 8H9"/></svg>復原</button>
+    <button class="tbtn" id="bSave" title="儲存修改過的檔案，直接寫回原檔 (Ctrl+S)"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg>儲存</button>
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="pb" id="pbT">
     <span></span>
-    <div class="pbx"><input id="pL" readonly placeholder="開啟或拖放檔案到左半邊"><button class="ib" data-act="open" data-s="L" title="開啟檔案"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg></button><button class="ib" data-act="save" data-s="L" title="另存"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg></button><button class="ib" data-act="copy" data-s="L" title="複製全文"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M4 13V4h9"/></svg></button></div>
+    <div class="pbx"><input id="pL" readonly placeholder="開啟或拖放檔案到左半邊"><button class="ib" data-act="open" data-s="L" title="開啟檔案"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg></button><button class="ib" data-act="save" data-s="L" title="儲存（Shift+點擊：另存新檔）"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg></button><button class="ib" data-act="copy" data-s="L" title="複製全文"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M4 13V4h9"/></svg></button></div>
     <span></span>
-    <div class="pbx"><input id="pR" readonly placeholder="開啟或拖放檔案到右半邊"><button class="ib" data-act="open" data-s="R" title="開啟檔案"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg></button><button class="ib" data-act="save" data-s="R" title="另存"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg></button><button class="ib" data-act="copy" data-s="R" title="複製全文"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M4 13V4h9"/></svg></button></div>
+    <div class="pbx"><input id="pR" readonly placeholder="開啟或拖放檔案到右半邊"><button class="ib" data-act="open" data-s="R" title="開啟檔案"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg></button><button class="ib" data-act="save" data-s="R" title="儲存（Shift+點擊：另存新檔）"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg></button><button class="ib" data-act="copy" data-s="R" title="複製全文"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M4 13V4h9"/></svg></button></div>
     <span></span>
   </div>
   <div class="main">
@@ -199,6 +200,9 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bCol" title="全部收合"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12"/><path d="M7 10h6"/></svg>收合</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bDSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
+    <button class="tbtn" id="bCpL" title="把選取的檔案或資料夾從右側複製到左側"><svg viewBox="0 0 20 20"><path d="M17 10H4M9 5l-5 5 5 5"/></svg>複製到左</button>
+    <button class="tbtn" id="bCpR" title="把選取的檔案或資料夾從左側複製到右側"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5"/></svg>複製到右</button>
+    <span class="tsep"></span>
     <button class="tbtn" id="bRefresh" title="重新比對"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.5h-3.5"/></svg>重新整理</button>
     <button class="tbtn" id="bStop" title="停止比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
     <span class="tsep"></span>
@@ -243,7 +247,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .pre{display:flex;flex-wrap:wrap;gap:6px}
 .pre i{display:inline-block;width:10px;height:10px;margin-right:2px}
 .pre .btn{display:inline-flex;align-items:center;gap:2px}
-.hint{color:var(--mute);font-size:12px;margin:4px 0 0}
+.hint{color:var(--mute);font-size:12px;margin:4px 0 0}.warn{color:var(--dif)}
 .demo{font:var(--fs,13px)/1.5 var(--mono);border:1px solid var(--rule);margin:6px 0;background:var(--bg)}
 .demo div{padding:0 8px;white-space:pre}
 </style>
@@ -270,6 +274,12 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <p class="hint">拖放或用按鈕選擇時，排除的項目在讀取時就會跳過。</p>
   </div>
   <footer><button class="btn" id="dExReset">恢復預設排除</button><button class="btn pri" data-close>確定</button></footer>
+</dialog>
+<dialog id="dlgCopy">
+  <header><h2>複製檔案</h2><button class="btn" data-close>取消</button></header>
+  <div class="bd2"><p id="cpMsg" style="margin:10px 0"></p><pre id="cpList" style="max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--rule);padding:6px 8px;margin:0;font:12px/1.5 var(--mono)"></pre>
+  <p class="hint">Chrome 無法保留原本的修改時間，複製後的檔案時間會是現在；之後按「重新整理」時，快速模式可能會把它們判為不同，改用完整模式即可確認內容相同。</p></div>
+  <footer><span></span><button class="btn pri" id="cpGo">複製</button></footer>
 </dialog>
 <dialog id="dlg">
   <header><h2>選項</h2><button class="btn" data-close>關閉</button></header>
@@ -307,7 +317,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v2.6 · 2026-12-07';
+const VER='v2.7 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -315,7 +325,7 @@ let opt={ws:false,cs:false,view:'all',enc:'utf-8'};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
-const mk=()=>({name:'',fname:'',lines:[],eol:'\n',fin:true,buf:null,dirty:false,bin:false,enc:'',loaded:false});
+const mk=()=>({name:'',fname:'',lines:[],eol:'\n',fin:true,buf:null,dirty:false,bin:false,enc:'',loaded:false,handle:null,dirKey:null,bom:false});
 const S={L:mk(),R:mk()};
 let rows=[],hunks=[],hunkTr=[],cur=-1,selI=-1,undo=[],editing=false;
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -381,12 +391,14 @@ const getText=sd=>{const s=S[sd];return s.lines.join(s.eol)+(s.fin&&s.lines.leng
 function decode(sd){return decodeS(S[sd])}
 function decodeS(s){
   const u=new Uint8Array(s.buf);let e=opt.enc;
-  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)e='utf-8';else if(u[0]===0xFF&&u[1]===0xFE)e='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)e='utf-16be';
+  s.bom=u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF;
+  if(s.bom)e='utf-8';else if(u[0]===0xFF&&u[1]===0xFE)e='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)e='utf-16be';
   try{s.enc=e;return new TextDecoder(e).decode(u)}catch(x){s.enc='utf-8';return new TextDecoder().decode(u)}
 }
-async function loadFile(sd,f,label){
+async function loadFile(sd,f,label,handle,dirKey){
   const s=S[sd];
-  if(!f){Object.assign(s,mk(),{name:label||'',loaded:!!label});return}
+  if(!f){Object.assign(s,mk(),{name:label||'',loaded:!!label,dirKey:dirKey||null});return}
+  s.handle=handle||null;s.dirKey=dirKey||null;s.encWarn=false;
   s.buf=await f.arrayBuffer();s.name=label||f.name;s.fname=f.name;s.loaded=true;s.dirty=false;
   const u=new Uint8Array(s.buf,0,Math.min(8000,s.buf.byteLength)),bom=(u[0]===0xFF&&u[1]===0xFE)||(u[0]===0xFE&&u[1]===0xFF);
   s.bin=!bom&&u.includes(0);
@@ -509,22 +521,60 @@ function setEdit(on){
 }
 const busy=()=>{$('#sbT1').innerHTML='<b>讀取與比對中…</b>'};
 const later=()=>{busy();setTimeout(()=>{try{render()}catch(e){$('#sbT1').textContent='比對失敗：'+e.message}},30)};
+/* direct save back to the original file (File System Access); falls back to save-as when there is no handle */
+async function ensureWrite(h){try{if((await h.queryPermission?.({mode:'readwrite'}))==='granted')return true;return(await h.requestPermission({mode:'readwrite'}))==='granted'}catch(e){return false}}
+async function dirH(root,path,create){let d=root;for(const part of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(part,{create});return d}
+async function writeSide(sd,asNew){
+  const s=S[sd];if(!s.loaded){toast('這一側沒有內容');return false}
+  if(asNew)return save(sd);
+  if(s.bin){toast('二進位檔不支援直接儲存，請用另存新檔');return false}
+  if(!s.handle&&s.dirKey){const m=M[s.dirKey.X];if(m.src?.kind==='h'&&await ensureWrite(m.src.ref)){try{const k=s.dirKey.k;s.handle=await(await dirH(m.src.ref,dirOf(k),true)).getFileHandle(k.slice(k.lastIndexOf('/')+1),{create:true});m.fh.set(k,s.handle)}catch(e){toast('無法建立檔案：'+e.message);return false}}}
+  if(!s.handle)return save(sd);
+  if(s.enc&&s.enc!=='utf-8'&&!s.encWarn){s.encWarn=true;toast(`原檔是 ${s.enc.toUpperCase()}，會改存成 UTF-8；確定的話請再按一次儲存`);return false}
+  if(!await ensureWrite(s.handle)){toast('沒有取得寫入權限，請在 Chrome 的提示中按「允許」');return false}
+  try{
+    const data=(s.bom?'\ufeff':'')+getText(sd),w=await s.handle.createWritable();await w.write(data);await w.close();
+    const nfile=await s.handle.getFile();s.buf=await nfile.arrayBuffer();s.enc='utf-8';s.dirty=false;s.fname=nfile.name;
+    afterSave(sd,nfile);toast('已儲存 '+(s.dirKey?.k||s.fname));return true;
+  }catch(e){toast('儲存失敗：'+e.message);return false}
+}
+/* keep the folder compare in step with what was just written */
+function afterSave(sd,nfile){
+  const s=S[sd];if(!s.dirKey)return;const {X,k}=s.dirKey,o=S[sd==='L'?'R':'L'];
+  const it=IT.get(k);if(!it)return;
+  if(!M[X].files.has(k)){M[X].count++;let p=dirOf(k);while(p&&!M[X].dirs.has(p)){M[X].dirs.add(p);ensureDir(p);p=dirOf(p)}}
+  const t=curTab();if(t){if(X==='L')t.fileL=nfile;else t.fileR=nfile}
+  it.s=o.loaded&&!o.dirty&&o.lines.join('\n')===s.lines.join('\n')?'same':'scan';
+  if(it.s==='same'){M[X].files.set(k,nfile);it[X==='L'?'l':'r']=nfile;it.fl=null}else addFile(X,k,nfile);
+  req();
+}
+async function saveDirty(){
+  let n=0;for(const sd of['L','R'])if(S[sd].dirty){n++;await writeSide(sd)}
+  if(!n)toast('沒有需要儲存的修改');render(true);
+}
 async function save(sd){
   const s=S[sd];if(!s.loaded){toast('這一側沒有內容');return}
   const txt=s.bin||!s.lines.length&&s.buf?s.buf:getText(sd),name=s.fname||'untitled.txt';
   try{
-    if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(txt);await w.close();s.dirty=false;s.fname=h.name;s.name=h.name;render(true);toast('已儲存 '+h.name+'（UTF-8）');return}
+    if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(txt);await w.close();s.dirty=false;s.fname=h.name;s.name=h.name;s.handle=h;s.dirKey=null;render(true);toast('已儲存 '+h.name+'（UTF-8）');return}
   }catch(e){if(e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:typeof txt==='string'?'text/plain':'application/octet-stream'}));a.download=name;document.body.append(a);a.click();a.remove();toast('已下載 '+name)}
   catch(e){clip(txt)}
 }
 
+async function openSide(sd){
+  if(window.showOpenFilePicker&&!framed){
+    try{const [h]=await showOpenFilePicker({id:'anycompareF'+sd});const f=await h.getFile();snap();busy();await loadFile(sd,f,undefined,h);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else later();return}
+    catch(e){if(e.name==='AbortError')return;console.warn('open picker fallback',e)}
+  }
+  $('#f'+sd).click();
+}
 /* ---------- text events ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
-  if(b&&b.dataset.act==='open')$('#f'+b.dataset.s).click();
+  if(b&&b.dataset.act==='open')openSide(b.dataset.s);
   else if(b&&b.dataset.act==='copy'){const s=S[b.dataset.s];if(s.bin)toast('二進位檔不能複製成文字');else if(s.loaded)clip(getText(b.dataset.s))}
-  else if(b&&b.dataset.act==='save')save(b.dataset.s);
+  else if(b&&b.dataset.act==='save')writeSide(b.dataset.s,e.shiftKey).then(()=>render(true));
   else if(b&&b.classList.contains('cp'))merge(+b.dataset.h,b.dataset.d);
   else{const tr=e.target.closest('#grid tbody tr[data-i]');if(tr){selI=+tr.dataset.i;const h=+tr.dataset.h;if(h>=0)cur=h;mark()}}
 });
@@ -532,7 +582,7 @@ for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=
 $$('#vText [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===opt.view);b.onclick=()=>{opt.view=b.dataset.v;saveOpt();invalidate();$$('#vText [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(editing)setEdit(false);else render(true)}});
 $('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
 $('#bToL').onclick=()=>{if(cur>=0&&!hexMode)merge(cur,'L')};$('#bToR').onclick=()=>{if(cur>=0)merge(cur,'R')};
-$('#bEdit').onclick=()=>setEdit(!editing);$('#bUndo').onclick=doUndo;
+$('#bEdit').onclick=()=>setEdit(!editing);$('#bSave').onclick=()=>{if(editing)setEdit(false);saveDirty()};$('#bUndo').onclick=doUndo;
 $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else render()};
 $('#bRules').onclick=()=>$('#dlgR').showModal();
 const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();invalidate();if(!editing)render()}};
@@ -548,11 +598,12 @@ document.addEventListener('keydown',e=>{
   if((e.altKey&&e.key==='ArrowDown')||(e.key==='F8'&&!e.shiftKey)){e.preventDefault();next(1)}
   else if((e.altKey&&e.key==='ArrowUp')||(e.key==='F8'&&e.shiftKey)){e.preventDefault();next(-1)}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!inField){e.preventDefault();doUndo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(editing)setEdit(false);saveDirty()}
 });
 
 /* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
 const DEFEX='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
-const DS={f:'all',sel:null,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
+const DS={f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
 try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex}catch(e){}
 const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex}))}catch(e){}};
 const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
@@ -572,7 +623,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dirOf=k=>{const i=k.lastIndexOf('/');return i<0?'':k.slice(0,i)};
 
 /* model */
-const newSide=()=>({name:'',files:new Map,dirs:new Set(['']),scanned:new Set,done:true,loaded:false,q:[],qi:0,pq:[],busy:0,count:0,dcount:0,err:0,skip:0,cur:'',src:null,gen:0,t0:0,t1:0});
+const newSide=()=>({name:'',files:new Map,dirs:new Set(['']),scanned:new Set,done:true,loaded:false,q:[],qi:0,pq:[],busy:0,count:0,dcount:0,err:0,skip:0,cur:'',src:null,gen:0,t0:0,t1:0,fh:new Map});
 const M={L:newSide(),R:newSide()};
 let IT=new Map,ROOT,metaQ=[],cmpQ=[],cmpI=0,ixc=0;
 const newNode=(n,p)=>({n,p,d:new Map,f:[]});
@@ -622,7 +673,7 @@ function startScan(X,src){
           const cp=t.p?t.p+'/'+c.name:c.name;
           if(c.dir){m.dirs.add(cp);ensureDir(cp);m.q.push({p:cp,ref:c.ref,kind:c.kind})}else files.push([cp,c]);
         }
-        await Promise.all(files.map(([cp,c])=>readFile(c).then(f=>{if(M[X]===m){addFile(X,cp,f);m.count++}},er=>{m.err++;console.warn('skip',cp,er)})));
+        await Promise.all(files.map(([cp,c])=>readFile(c).then(f=>{if(M[X]===m){if(c.kind==='h')m.fh.set(cp,c.ref);addFile(X,cp,f);m.count++}},er=>{m.err++;console.warn('skip',cp,er)})));
       }catch(er){m.err++;console.warn('skip dir',t.p,er);if(t.p===''&&!m.count)m.rootErr=er}
       m.scanned.add(t.p);m.dcount++;m.busy--;req();
     }
@@ -681,7 +732,7 @@ async function kick(){
   try{
     while(metaQ.length&&!DS.stopped){
       const batch=metaQ.splice(0,300);
-      for(const it of batch){if(!(it.l&&it.r)||it.s!=='wait')continue;if(it.l.size!==it.r.size)it.s='diff';else if(DS.mode==='quick')it.s=quickSt(it.l,it.r);else cmpQ.push(it)}
+      for(const it of batch){if(!(it.l&&it.r)||it.s!=='wait')continue;if(it.copied&&it.l.size===it.r.size){it.s='same';continue}if(it.l.size!==it.r.size)it.s='diff';else if(DS.mode==='quick')it.s=quickSt(it.l,it.r);else cmpQ.push(it)}
       req();await sleep(0);
     }
   }finally{metaRun=false}
@@ -762,7 +813,7 @@ function paintDir(again){
   const hh=$('#dt thead').offsetHeight,top=Math.max(0,w.scrollTop-hh),s=Math.max(0,Math.floor(top/RH)-30),e=Math.min(n,Math.ceil((top+w.clientHeight)/RH)+30);
   const sp=h=>`<tr class="sp" style="height:${h}px"><td colspan="7"></td></tr>`;
   tb.innerHTML=(s?sp(s*RH):'')+DS.rows.slice(s,e).join('')+(e<n?sp((n-e)*RH):'');
-  if(DS.sel)for(const tr of tb.rows)if(tr.dataset.id===DS.sel)tr.classList.add('sel');
+  if(DS.selSet.size)for(const tr of tb.rows)if(DS.selSet.has(tr.dataset.id))tr.classList.add('sel');
   const r=tb.querySelector('tr[data-id]');if(!again&&r&&r.offsetHeight&&Math.abs(r.offsetHeight-RH)>.2){RH=r.offsetHeight;paintDir(true)}
 }
 let pq=0;$('.dwrap').addEventListener('scroll',()=>{if(!pq)pq=requestAnimationFrame(()=>{pq=0;paintDir()})},{passive:true});
@@ -774,20 +825,26 @@ async function openItem(it){
   if(t&&t.fileL===it.l&&t.fileR===it.r){activate(t.id);return}
   if(!t){t=newTab(it.k.slice(it.k.lastIndexOf('/')+1),key);t.tip=it.k}
   t.fileL=it.l;t.fileR=it.r;activate(t.id);
-  await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）');await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）');
+  await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）',M.L.fh.get(it.k),{X:'L',k:it.k});await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）',M.R.fh.get(it.k),{X:'R',k:it.k});
   undo=[];busy();later();
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
 function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
 function setOpen(p,on){if(on){DS.open.add(p);prioritize(p)}else DS.open.delete(p);renderDir()}
-const selId=id=>{DS.sel=id;$$('#dt tr.sel').forEach(x=>x.classList.remove('sel'));for(const tr of $('#dt tbody').rows)if(tr.dataset.id===id)tr.classList.add('sel')};
-$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id);if(tr.dataset.d!=null&&e.target.closest('.tg')){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
+const showSel=()=>{for(const tr of $('#dt tbody').rows)tr.classList.toggle('sel',DS.selSet.has(tr.dataset.id));const n=DS.selSet.size;$('#bCpL').disabled=$('#bCpR').disabled=!n};
+const selId=(id,ev)=>{
+  if(ev&&(ev.ctrlKey||ev.metaKey)){DS.selSet.has(id)?DS.selSet.delete(id):DS.selSet.add(id);DS.sel=id}
+  else if(ev&&ev.shiftKey&&DS.sel){const I=DS.ids,a=I.indexOf(DS.sel),b=I.indexOf(id);if(a>=0&&b>=0){DS.selSet=new Set(I.slice(Math.min(a,b),Math.max(a,b)+1))}}
+  else{DS.selSet=new Set([id]);DS.sel=id}
+  showSel();
+};
+$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id,e);if(tr.dataset.d!=null&&e.target.closest('.tg')){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
 $('#dt tbody').addEventListener('dblclick',e=>{if(e.target.closest('.tg'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;if(tr.dataset.i!=null)openItem(DS.byIx[+tr.dataset.i]);else{const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
 document.addEventListener('keydown',e=>{
   if($('#vDir').hidden||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
   const I=DS.ids;if(!I.length)return;let i=I.indexOf(DS.sel);const id=I[i]||'';
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-    e.preventDefault();i=Math.max(0,Math.min(I.length-1,i+(e.key==='ArrowDown'?1:-1)));DS.sel=I[i];
+    e.preventDefault();i=Math.max(0,Math.min(I.length-1,i+(e.key==='ArrowDown'?1:-1)));DS.sel=I[i];DS.selSet=new Set([I[i]]);showSel();
     const w=$('.dwrap'),hh=$('#dt thead').offsetHeight,y=i*RH;
     if(y<w.scrollTop)w.scrollTop=y;else if(y+RH+hh>w.scrollTop+w.clientHeight)w.scrollTop=y+RH+hh-w.clientHeight;
     paintDir();
@@ -795,6 +852,50 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&id){if(id[0]==='f')openItem(DS.byIx[+id.slice(1)]);else setOpen(id.slice(1),!DS.open.has(id.slice(1)))}
   else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&id[0]==='d')setOpen(id.slice(1),e.key==='ArrowRight');
 });
+/* copy selected files / folders to the other side (needs a folder opened through Chrome's folder access) */
+function collectCopy(from){
+  const files=new Set,dirs=new Set,m=M[from],key=from==='L'?'l':'r';
+  for(const id of DS.selSet){
+    if(id[0]==='f'){const it=DS.byIx[+id.slice(1)];if(it&&it[key])files.add(it.k)}
+    else{const p=id.slice(1);if(m.dirs.has(p))dirs.add(p);for(const k of m.files.keys())if(k.startsWith(p+'/'))files.add(k);for(const d of m.dirs)if(d.startsWith(p+'/'))dirs.add(d)}
+  }
+  return{files:[...files].sort(cmp),dirs:[...dirs].sort((a,b)=>a.length-b.length)};
+}
+let copyJob=null;
+function askCopy(from){
+  const to=from==='L'?'R':'L',dst=M[to];
+  if(!DS.selSet.size){toast('請先選取要複製的檔案或資料夾');return}
+  if(!dst.loaded){toast(`請先開啟${to==='L'?'左':'右'}側資料夾`);return}
+  if(dst.src?.kind!=='h'){toast(`${to==='L'?'左':'右'}側不是用 Chrome 的資料夾存取開啟的，無法寫入；請用路徑列的資料夾按鈕（或拖放）重新開啟`);return}
+  const job=collectCopy(from);if(!job.files.length&&!job.dirs.length){toast(`選取的項目在${from==='L'?'左':'右'}側不存在`);return}
+  const over=job.files.filter(k=>dst.files.has(k)).length,size=job.files.reduce((a,k)=>a+(M[from].files.get(k)?.size||0),0);
+  copyJob={from,to,...job};
+  $('#cpMsg').innerHTML=`從<b>${from==='L'?'左':'右'}側</b>複製到<b>${to==='L'?'左':'右'}側</b>（${esc(dst.name)}）：<br>${nf(job.files.length)} 個檔案（${fmt(size)}）${job.dirs.length?`、${nf(job.dirs.length)} 個資料夾`:''}${over?`<br><span class="warn">會覆寫 ${nf(over)} 個現有檔案。</span>`:''}`;
+  $('#cpList').textContent=job.files.slice(0,200).join('\n')+(job.files.length>200?`\n… 另外 ${job.files.length-200} 個`:'');
+  $('#dlgCopy').showModal();
+}
+$('#bCpR').onclick=()=>askCopy('L');$('#bCpL').onclick=()=>askCopy('R');
+$('#cpGo').onclick=async()=>{
+  const j=copyJob;if(!j)return;const root=M[j.to].src.ref;
+  if(!await ensureWrite(root)){toast('沒有取得寫入權限，請在 Chrome 的提示中按「允許」');return}
+  $('#dlgCopy').close();
+  const m=M[j.to],src=M[j.from];let done=0,err=0;const t0=performance.now();
+  const prog=()=>{$('#sbD'+j.to).textContent=`複製中… ${nf(done)} / ${nf(j.files.length)}`};
+  const addDir=p=>{while(p&&!m.dirs.has(p)){m.dirs.add(p);m.scanned.add(p);ensureDir(p);m.dcount++;p=dirOf(p)}};
+  try{for(const d of j.dirs){await dirH(root,d,true);addDir(d)}}catch(e){err++;console.warn(e)}
+  for(const k of j.files){
+    const f=src.files.get(k);if(!f){continue}
+    try{
+      const fh=await(await dirH(root,dirOf(k),true)).getFileHandle(k.slice(k.lastIndexOf('/')+1),{create:true});
+      const w=await fh.createWritable();await w.write(f);await w.close();
+      const nfile=await fh.getFile();addDir(dirOf(k));if(!m.files.has(k))m.count++;m.fh.set(k,fh);
+      const it=IT.get(k);if(it){it.s='same';it.copied=true}addFile(j.to,k,nfile);
+    }catch(e){err++;console.warn('copy failed',k,e)}
+    done++;if(done%20===0){prog();req()}
+  }
+  dname(j.to);req();
+  toast(`已複製 ${nf(done-err)} 個檔案${err?`，${err} 個失敗`:''}（${((performance.now()-t0)/1000).toFixed(1)} 秒）`);
+};
 $('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
 $('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
 function stopAll(){DS.stopped=true;for(const X of['L','R']){const m=M[X];if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}metaQ=[];cmpI=cmpQ.length}
@@ -834,8 +935,11 @@ dz.addEventListener('drop',async e=>{
     }
     return;
   }
-  const fs=[...e.dataTransfer.files];if(!fs.length)return;snap();busy();
-  try{if(fs.length>1){await loadFile('L',fs[0]);await loadFile('R',fs[1])}else await loadFile(sd,fs[0])}catch(x){toast('無法讀取：'+x.message)}
+  const fs=[...e.dataTransfer.files];if(!fs.length)return;
+  const hp=[...e.dataTransfer.items].filter(i=>i.kind==='file').map(i=>{try{return i.getAsFileSystemHandle?i.getAsFileSystemHandle():null}catch(x){return null}});
+  let hs=[];try{hs=(await Promise.all(hp)).map(h=>h&&h.kind==='file'?h:null)}catch(x){hs=[]}
+  snap();busy();
+  try{if(fs.length>1){await loadFile('L',fs[0],undefined,hs[0]);await loadFile('R',fs[1],undefined,hs[1])}else await loadFile(sd,fs[0],undefined,hs[0])}catch(x){toast('無法讀取：'+x.message)}
   if(editing)setEdit(true);else later();
 });
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
