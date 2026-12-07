@@ -347,7 +347,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <dialog id="dlgAI" style="width:min(920px,96vw)">
   <header><h2 id="aiTitle">AI 總結</h2><button class="btn" data-close>關閉</button></header>
   <div class="bd2">
-    <p class="hint" style="margin-top:10px">需要<b>連上公司內網</b>：比對內容會送到公司內部的 LLM 伺服器（和 minicom 共用設定），不會送到外部網路。</p>
+    <p class="hint" style="margin-top:10px">需要<b>連上公司內網</b>：比對內容會送到公司內部的 LLM 伺服器，不會送到外部網路。</p>
     <p class="aiwarn" id="aiMixed" hidden></p>
     <details id="aiSet"><summary>伺服器設定（API 位址 / Key / 模型）</summary>
       <div class="row"><span>API 位址</span><input id="aiBase" class="aiin" spellcheck="false"></div>
@@ -398,7 +398,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.2 · 2026-12-07';
+const VER='v3.3 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1515,11 +1515,11 @@ $('#bHex').onclick=()=>{
   if(editing)setEdit(false);render();
 };
 
-/* ---------- AI summary: company LAN LLM (OpenAI-compatible, e.g. New API) — same settings key as minicom ---------- */
-const AI_KEY='ai_log_settings';
+/* ---------- AI summary: company LAN LLM (OpenAI-compatible, e.g. New API) ---------- */
+const AI_KEY='anycompare.ai';
 const AIS={base:'http://192.168.31.65:3000/v1',key:'',model:'',models:['gpt-oss-20b','qwen3.8-27b']};
 try{Object.assign(AIS,JSON.parse(localStorage.getItem(AI_KEY))||{})}catch(e){}
-const aiSave=()=>{try{const o=JSON.parse(localStorage.getItem(AI_KEY)||'{}');localStorage.setItem(AI_KEY,JSON.stringify({...o,base:AIS.base,key:AIS.key,model:AIS.model,models:AIS.models}))}catch(e){}};
+const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify({base:AIS.base,key:AIS.key,model:AIS.model,models:AIS.models}))}catch(e){}};
 let AIK='text',aiReader=null,aiStopped=false;
 const aiBase=()=>$('#aiBase').value.trim().replace(/\/+$/,'');
 function aiKeyClean(){const k=$('#aiKey').value.replace(/[\s　​-‍⁠﻿]/g,'');$('#aiKey').value=k;return k}
