@@ -96,6 +96,14 @@ tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--or
 tr.t-eqx td.t{color:var(--unim)}
 mark{background:var(--chgw);color:inherit}
 tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
+#grid{user-select:none}
+#grid tr.ms td.t,#grid tr.ms td.n{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
+#grid tr.ms.msa td.n{box-shadow:inset 0 2px var(--acc),inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
+#selPop{position:fixed;z-index:40;display:flex;gap:4px;align-items:center;padding:5px;background:var(--chrome);border:1px solid var(--rule);border-radius:5px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:12px}
+#selPop span{padding:0 6px;color:var(--mute);white-space:nowrap}
+#selPop button{height:28px;padding:0 10px;border:1px solid var(--rule);background:var(--bg);border-radius:3px;cursor:pointer;white-space:nowrap}
+#selPop button:hover{border-color:var(--acc);background:var(--hov)}
+#selPop button.x{padding:0 7px}
 tr.sl td.t{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 13%,transparent)}
 tr.gap td{background:var(--gut);color:var(--mute);text-align:center;font:12px var(--ui);padding:2px!important;border-block:1px solid var(--rule)}
 td.none{padding:60px 16px!important;font-size:14px!important;color:var(--mute)}td.none b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
@@ -139,6 +147,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <span class="tsep"></span>
     <button class="tbtn" id="bEdit" aria-pressed="false" title="直接編輯或貼上文字"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8zM11.5 5.5l3 3"/></svg>編輯</button>
     <button class="tbtn" id="bUndo" title="復原 (Ctrl+Z)" disabled><svg viewBox="0 0 20 20"><path d="M7 4L3 8l4 4M3 8h9a4 4 0 010 8H9"/></svg>復原</button>
+    <button class="tbtn" id="bReload" title="從硬碟重新讀取兩邊的檔案（確認存檔結果）"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.5h-3.5"/></svg>重新整理</button>
     <button class="tbtn" id="bSave" title="儲存修改過的檔案，直接寫回原檔 (Ctrl+S)"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg>儲存</button>
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
@@ -312,12 +321,13 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 </style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v2.7 · 2026-12-07';
+const VER='v2.8 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -327,7 +337,7 @@ if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
 const mk=()=>({name:'',fname:'',lines:[],eol:'\n',fin:true,buf:null,dirty:false,bin:false,enc:'',loaded:false,handle:null,dirKey:null,bom:false});
 const S={L:mk(),R:mk()};
-let rows=[],hunks=[],hunkTr=[],cur=-1,selI=-1,undo=[],editing=false;
+let rows=[],hunks=[],hunkTr=[],cur=-1,selI=-1,undo=[],editing=false,SEL=null,dragSel=null;
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 async function clip(t){try{await navigator.clipboard.writeText(t);toast('已複製到剪貼簿')}catch(e){toast('瀏覽器不允許寫入剪貼簿')}}
 $$('dialog [data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -455,7 +465,7 @@ function render(keepCur){
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
-  $('#grid').innerHTML=h+'</tbody>';
+  $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
   pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();
 }
@@ -480,7 +490,7 @@ function mark(){
   if(cur>=0)$$(`#grid tr[data-h="${cur}"]`).forEach(x=>x.classList.add('cur'));
   if(selI>=0)$(`#grid tr[data-i="${selI}"]`)?.classList.add('sl');
   $$('#map .mk').forEach((m,i)=>m.classList.toggle('c',i===cur));
-  const hk=hunks[cur];$('#bToL').disabled=$('#bToR').disabled=!hk;
+  const hk=hunks[cur];$('#bToL').disabled=$('#bToR').disabled=!hk&&!SEL;
   status();details();
 }
 function drawMap(){
@@ -569,6 +579,82 @@ async function openSide(sd){
   }
   $('#f'+sd).click();
 }
+/* ---------- line selection: drag over any lines, then copy them to the other side ---------- */
+function paintSel(){
+  const a=SEL?Math.min(SEL.a,SEL.b):-1,b=SEL?Math.max(SEL.a,SEL.b):-2;
+  for(const tr of $('#grid').tBodies[0]?.rows||[]){const i=+tr.dataset.i;const on=tr.dataset.i!=null&&i>=a&&i<=b;tr.classList.toggle('ms',on);tr.classList.toggle('msa',on&&i===a)}
+  if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=!SEL&&!hunks[cur];
+}
+function hidePop(){$('#selPop').hidden=true}
+function showPop(x,y){
+  if(!SEL||hexMode)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
+  let nl=0,nr=0;for(let i=a;i<=b;i++){if(rows[i].l!=null)nl++;if(rows[i].r!=null)nr++}
+  $('#selInfo').textContent=`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
+  $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
+  const p=$('#selPop');p.hidden=false;const w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';p.style.top=Math.max(6,Math.min(innerHeight-h-6,y+14))+'px';
+}
+/* copy the selected aligned rows from one side over the matching lines of the other */
+function copySel(to){
+  if(!SEL||hexMode)return;const from=to==='R'?'L':'R',kx=from==='L'?'l':'r',ky=to==='L'?'l':'r';
+  const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),X=S[from],Y=S[to];
+  const xs=[],ys=[];for(let i=a;i<=b;i++){if(rows[i][kx]!=null)xs.push(rows[i][kx]);if(rows[i][ky]!=null)ys.push(rows[i][ky])}
+  let y0,y1;
+  if(ys.length){y0=ys[0];y1=ys[ys.length-1]+1}
+  else{let j=a-1;while(j>=0&&rows[j][ky]==null)j--;y0=y1=j>=0?rows[j][ky]+1:0}
+  const ins=xs.map(i=>X.lines[i]),old=Y.lines.slice(y0,y1);
+  if(ins.length===old.length&&ins.every((v,i)=>v===old[i])){toast('選取的內容兩邊已經相同');return}
+  snap();Y.lines.splice(y0,y1-y0,...ins);Y.dirty=true;Y.loaded=true;if(!Y.name)Y.name='未命名';
+  SEL=null;hidePop();render(true);toast(`已把 ${xs.length} 行複製到${to==='L'?'左':'右'}側（${ys.length?`取代 ${ys.length} 行`:'插入'}），按「儲存」寫回檔案`);
+}
+function selText(){
+  if(!SEL)return'';const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),sd=SEL.side,k=sd==='L'?'l':'r',out=[];
+  for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(S[sd].lines[rows[i][k]]);return out.join('\n');
+}
+$('#grid').addEventListener('mousedown',e=>{
+  if(e.button!==0||e.target.closest('button'))return;
+  const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr)return;
+  const ci=td.cellIndex;if(ci===2)return;const side=ci<2?'L':'R',i=+tr.dataset.i;
+  if(e.shiftKey&&SEL){SEL.b=i}else SEL={side,a:i,b:i};
+  dragSel={x:e.clientX,y:e.clientY,moved:false};paintSel();hidePop();e.preventDefault();
+});
+let autoT=0;
+document.addEventListener('mousemove',e=>{
+  if(!dragSel)return;
+  if(Math.abs(e.clientY-dragSel.y)>3)dragSel.moved=true;
+  const sc=$('#sc'),r=sc.getBoundingClientRect();
+  clearInterval(autoT);if(e.clientY<r.top+16||e.clientY>r.bottom-16){const d=e.clientY<r.top+16?-18:18;autoT=setInterval(()=>{sc.scrollTop+=d},30)}
+  const el=document.elementFromPoint(Math.min(Math.max(e.clientX,r.left+60),r.right-20),Math.min(Math.max(e.clientY,r.top+2),r.bottom-2));
+  const tr=el&&el.closest('#grid tbody tr[data-i]');if(tr&&SEL){const i=+tr.dataset.i;if(i!==SEL.b){SEL.b=i;paintSel()}}
+});
+document.addEventListener('mouseup',e=>{
+  if(!dragSel)return;clearInterval(autoT);const d=dragSel;dragSel=null;
+  if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
+  let diffRow=false;for(let i=a;i<=b;i++)if(rows[i].h>=0){diffRow=true;break}
+  if(d.moved||b>a||diffRow)showPop(e.clientX,e.clientY);else hidePop();
+});
+$('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
+$('#spC').onclick=()=>{clip(selText());hidePop()};
+$('#spX').onclick=()=>{SEL=null;paintSel();hidePop()};
+$('#sc').addEventListener('scroll',()=>{if(!dragSel)hidePop()},{passive:true});
+/* reload both sides from disk, e.g. to confirm a save */
+let reloadWarn=0;
+async function reloadSides(){
+  if((S.L.dirty||S.R.dirty)&&Date.now()-reloadWarn>4000){reloadWarn=Date.now();toast('有未儲存的修改，重新整理會丟棄它們；確定的話請再按一次');return}
+  let n=0,miss=0;busy();
+  for(const sd of['L','R']){
+    const s=S[sd];if(!s.loaded)continue;
+    let h=s.handle;if(!h&&s.dirKey)h=M[s.dirKey.X].fh.get(s.dirKey.k)||null;
+    try{
+      let f=h?await h.getFile():null;
+      if(!f&&s.dirKey){f=M[s.dirKey.X].files.get(s.dirKey.k)||null}
+      if(!f){miss++;continue}
+      await loadFile(sd,f,s.dirKey?s.dirKey.k:s.name,h,s.dirKey);n++;
+    }catch(e){miss++;console.warn('reload',e)}
+  }
+  undo=[];render(true);toast(n?`已從硬碟重新讀取${miss?`（${miss} 側無法重新讀取）`:''}`:'這個分頁沒有可以重新讀取的檔案（用一般開檔方式開啟的檔案無法重讀）');
+}
+$('#bReload').onclick=()=>{if(editing)setEdit(false);reloadSides()};
 /* ---------- text events ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -581,7 +667,7 @@ document.addEventListener('click',e=>{
 for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();busy();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else later();e.target.value=''});
 $$('#vText [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===opt.view);b.onclick=()=>{opt.view=b.dataset.v;saveOpt();invalidate();$$('#vText [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(editing)setEdit(false);else render(true)}});
 $('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
-$('#bToL').onclick=()=>{if(cur>=0&&!hexMode)merge(cur,'L')};$('#bToR').onclick=()=>{if(cur>=0)merge(cur,'R')};
+$('#bToL').onclick=()=>{if(hexMode)return;if(SEL)copySel('L');else if(cur>=0)merge(cur,'L')};$('#bToR').onclick=()=>{if(hexMode)return;if(SEL)copySel('R');else if(cur>=0)merge(cur,'R')};
 $('#bEdit').onclick=()=>setEdit(!editing);$('#bSave').onclick=()=>{if(editing)setEdit(false);saveDirty()};$('#bUndo').onclick=doUndo;
 $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else render()};
 $('#bRules').onclick=()=>$('#dlgR').showModal();
@@ -599,6 +685,8 @@ document.addEventListener('keydown',e=>{
   else if((e.altKey&&e.key==='ArrowUp')||(e.key==='F8'&&e.shiftKey)){e.preventDefault();next(-1)}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!inField){e.preventDefault();doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(editing)setEdit(false);saveDirty()}
+  else if(e.key==='Escape'&&SEL){SEL=null;paintSel();hidePop()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='c'&&SEL&&!inField&&!getSelection().toString()){e.preventDefault();clip(selText())}
 });
 
 /* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
