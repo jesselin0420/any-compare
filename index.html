@@ -59,8 +59,8 @@ mark.fd{background:#ffe066;color:#000;border-radius:2px;box-shadow:0 0 0 1px #e0
 #blk{position:fixed;z-index:45;background:var(--chrome);border:1px solid var(--acc);border-radius:5px;box-shadow:0 8px 30px rgb(0 0 0/.25);padding:6px;display:flex;flex-direction:column;gap:6px}
 #blk textarea{font:var(--fs,13px)/1.45 var(--mono);border:1px solid var(--rule);background:var(--bg);padding:4px 6px;resize:vertical;white-space:pre;overflow:auto;tab-size:var(--tab,4);min-height:4.5em}
 #blk .bar{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}#blk .bar .sp{flex:1}
-#vDir{grid-template-rows:auto auto auto minmax(0,1fr) auto}
-#vDir>.tb{grid-row:1}#vDir>.note{grid-row:2}#vDir>.pb{grid-row:3}#vDir>.dwrap{grid-row:4}#vDir>.sb{grid-row:5}
+#vDir{grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+#vDir>.tb{grid-row:1}#vDir>.note{grid-row:2}#vDir>.pb{grid-row:3}#vDir>.dwrap{grid-row:4}#vDir>.prog{grid-row:5}#vDir>.sb{grid-row:6}
 .note{padding:6px 10px;background:light-dark(#fff6d6,#3a3214);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.note code{font-family:var(--mono);background:var(--bg);padding:0 4px;border:1px solid var(--rule)}.note .btn{height:24px;margin-left:auto}
 .tb{display:flex;flex-wrap:wrap;gap:1px;padding:4px 6px;background:var(--chrome);border-bottom:1px solid var(--rule)}
 .tbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:50px;height:48px;padding:2px 6px;border:1px solid transparent;border-radius:3px;background:none;cursor:pointer;font-size:12px;white-space:nowrap}
@@ -217,7 +217,20 @@ col.csz{width:84px}col.cdt{width:138px}col.cst{width:40px}
 #dt tr.sp td{padding:0;height:auto;background:none}
 td.df{color:var(--dif)}td.df.od{color:var(--mute)}td.or{color:var(--orpT)}
 td.mid{font-weight:700;color:var(--mute)}td.pd{color:var(--mute)}
-.sbd{display:grid;grid-template-columns:minmax(0,1fr) 230px auto minmax(0,1fr) auto}
+.sbd{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}
+.prog{background:var(--chrome);border-top:1px solid var(--rule);padding:3px 0;font-size:12px}
+.pr{display:grid;grid-template-columns:minmax(6em,12em) auto minmax(60px,1fr) 10.5em auto minmax(60px,1fr) 10.5em 12em 22px;align-items:center;gap:4px 8px;padding:2px 10px;min-height:22px}
+.pr .pt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .pl{color:var(--mute);white-space:nowrap}
+.pr .pn{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pr .ps{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .ps.run{color:var(--acc)}.pr .ps.pz{color:var(--mute)}.pr .ps.ok{color:light-dark(#18794e,#6fd3a0)}
+.bar{height:10px;background:var(--bg);border:1px solid var(--rule);border-radius:5px;overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);transition:width .25s}
+.bar.pz i{background:var(--mute)}.bar.ok i{background:light-dark(#2f9e62,#4cc38a)}
+.pr .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0}
+.pr .x:hover{color:var(--ink)}
+@media(max-width:900px){.pr{grid-template-columns:6em auto 1fr 8em;}.pr .pl:nth-of-type(2),.pr .bar:nth-of-type(2),.pr .pn:nth-of-type(2){display:none}}
 .pgc{display:flex!important;align-items:center;gap:8px}
 .pg{flex:1;height:9px;background:var(--bg);border:1px solid var(--rule);border-radius:5px;overflow:hidden;position:relative}
 .pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc);transition:width .25s}
@@ -274,7 +287,8 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <colgroup><col><col class="csz"><col class="cdt"><col class="cst"><col><col class="csz"><col class="cdt"></colgroup>
     <thead><tr><th>名稱</th><th class="r">大小</th><th class="tm">修改時間</th><th class="mid"></th><th>名稱</th><th class="r">大小</th><th class="tm">修改時間</th></tr></thead>
     <tbody></tbody></table></div>
-  <footer class="sb sbd"><span id="sbDL"></span><span class="pgc" id="pgc"><span class="pg" id="pg"><i id="pgBar"></i></span><b id="pgTxt"></b></span><span id="dstat"></span><span id="sbDR"></span><span class="ver"></span></footer>
+  <div class="prog" id="prog" hidden><div class="pr" id="prAll"></div><div class="pr" id="prSel" hidden></div></div>
+  <footer class="sb sbd"><span id="sbDL"></span><span id="dstat"></span><span id="sbDR"></span><span class="ver"></span></footer>
 </section>
 </div>
 
@@ -399,7 +413,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.5 · 2026-12-07';
+const VER='v3.6 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1154,7 +1168,7 @@ async function pickDir(X){
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 $$('[data-pick]').forEach(b=>b.onclick=()=>pickDir(b.dataset.pick));
 for(const X of['L','R'])$('#d'+X).addEventListener('change',e=>{const fl=e.target.files;if(!fl.length)return;startList(X,fl);e.target.value=''});
-function rescan(X){DS.want=[];const s=M[X].src;if(!s)return;if(s.kind==='i')startList(X,s.list);else startScan(X,s)}
+function rescan(X){DS.want=[];DS.job=null;const s=M[X].src;if(!s)return;if(s.kind==='i')startList(X,s.list);else startScan(X,s)}
 
 /* comparing: metadata first (in slices, never blocking the page), then optional byte compare */
 const quickSt=(l,r)=>Math.abs(l.lastModified-r.lastModified)<=2000?'same':'diff';
@@ -1208,6 +1222,44 @@ function dirSt(k){
   if(c.pend)return c.diff+c.l+c.r?'diff':'pend';
   return c.diff+c.l+c.r?'diff':'same';
 }
+/* progress panel: one line for everything, one for the current "compare selected" job */
+const pct=(a,b)=>b?Math.min(100,a/b*100):100;
+function prLine(el,title,dRead,dKnown,fDone,fTotal,state,cls,closable){
+  const bar=(a,b,c2)=>`<span class="bar ${c2}"><i style="width:${pct(a,b)}%"></i></span>`;
+  const bc=cls==='pz'?'pz':cls==='ok'?'ok':'';
+  el.innerHTML=`<span class="pt" title="${esc(title)}">${esc(title)}</span>`
+    +`<span class="pl">讀取資料夾</span>${bar(dRead,dKnown,bc)}<span class="pn">${nf(dRead)} / ${nf(dKnown)}</span>`
+    +`<span class="pl">比對檔案</span>${bar(fDone,fTotal,bc)}<span class="pn">${nf(fDone)} / ${nf(fTotal)}</span>`
+    +`<span class="ps ${cls}" title="${esc(state)}">${esc(state)}</span>`+(closable?'<button class="x" data-closejob title="關閉這一行">×</button>':'<span></span>');
+}
+function dirCounts(inScope){
+  let known=0,read=0;
+  for(const X of['L','R']){const m=M[X];if(!m.loaded)continue;for(const d of m.dirs){if(inScope&&!inScope(d))continue;known++;if(m.done||m.scanned.has(d))read++}}
+  return[read,known];
+}
+function progress(c,paused,lazy){
+  const box=$('#prog'),loaded=M.L.loaded||M.R.loaded;box.hidden=!loaded;if(!loaded)return;
+  const working=['L','R'].some(sideBusy)||metaQ.length||cmpRun;
+  const [dr,dk]=dirCounts(null),fT=c.same+c.diff+c.wait+c.pend,fD=c.same+c.diff;
+  let st,cls;
+  if(paused){st='已暫停（按「繼續」接著做）';cls='pz'}
+  else if(working){st=['L','R'].some(sideBusy)?'讀取中…':'比對中…';cls='run'}
+  else if(dr<dk&&lazy){st='只讀了展開／選取的資料夾';cls='pz'}
+  else if(c.pend){st=`${nf(c.pend)} 個等待選取比對`;cls='pz'}
+  else{st='完成';cls='ok'}
+  prLine($('#prAll'),'整體',dr,dk,fD,fT,st,cls,false);
+  $('#prAll').title='讀取資料夾：兩側已讀的資料夾 / 目前已發現的資料夾（還沒讀到的資料夾裡可能還有更多）\n比對檔案：已比對 / 兩側都有的檔案（只在一側的不需要比對）';
+  const J=DS.job,rowSel=$('#prSel');rowSel.hidden=!J;if(!J)return;
+  const inS=k=>J.pre.some(p=>k===p||k.startsWith(p+'/'))||J.files.has(k);
+  const [sr,sk]=dirCounts(J.pre.length?d=>J.pre.some(p=>d===p||d.startsWith(p+'/')):()=>false);
+  let t=0,d=0,w=0;for(const it of IT.values()){if(!(it.l&&it.r)||!inS(it.k))continue;t++;if(it.s==='same'||it.s==='diff')d++;else if(it.s==='wait')w++}
+  let js,jc;
+  if(paused){js='已暫停';jc='pz'}
+  else if(sr<sk||w){js=sr<sk?'讀取中…':'比對中…';jc='run'}
+  else{J.t1??=performance.now();js=`完成（${((J.t1-J.t0)/1000).toFixed(1)} 秒）`;jc='ok'}
+  prLine(rowSel,'選取：'+J.label,sr,sk,d,t,js,jc,true);
+}
+$('#prog').addEventListener('click',e=>{if(e.target.closest('[data-closejob]')){DS.job=null;renderDir()}});
 let rqT=0;const req=()=>{if(!rqT)rqT=setTimeout(()=>{rqT=0;renderDir()},Math.max(250,(DS.rt||0)*5))};
 function renderDir(){
   const t0=performance.now();
@@ -1221,15 +1273,7 @@ function renderDir(){
   $('#bStop').title=paused?'繼續讀取與比對':'暫停讀取與比對';
   const sc_=(l,v)=>`<em>${l}</em><b>${nf(v)}</b>`;
   $('#dstat').innerHTML=c.t?sc_('檔案',c.t)+sc_('不同',c.diff)+sc_('只在左',c.l)+sc_('只在右',c.r)+sc_('相同',c.same)+(c.pend?sc_('未比對',c.pend):'')+(qRe?sc_('符合',c.m):''):'';
-  const scanning=['L','R'].filter(X=>M[X].loaded&&!M[X].done),pg=$('#pg');let pct=-1,label='';
-  const runS=scanning.filter(sideBusy);
-  if(c.wait&&!runS.length){const done=c.same+c.diff;pct=done/(done+c.wait)*100;label=`比對 ${Math.floor(pct)}%`}
-  else if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0;
-    label=paused?`已暫停 ${Math.floor(pct)}%`:runS.length?`讀取 ${Math.floor(pct)}%`:lazy?`已讀 ${Math.floor(pct)}% · 待選取`:`讀取 ${Math.floor(pct)}%`}
-  else if(c.t){pct=100;label=paused?'已暫停':c.pend?'待選取':'完成'}
-  if(paused){if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0}else{const done=c.same+c.diff;pct=done+c.wait+c.pend?done/(done+c.wait+c.pend)*100:100}label=`已暫停 ${Math.floor(pct)}%`}
-  pg.classList.toggle('ind',!!runS.length&&pct<1);pg.classList.toggle('pz',paused||(!runS.length&&!c.wait&&lazy));$('#pgBar').style.width=(pct<0?0:pct)+'%';$('#pgTxt').textContent=label;
-  $('#pgc').title=DS.curCmp?'比對：'+DS.curCmp:scanning.length?'掃描進度以「已列出的資料夾 / 目前找到的資料夾」估算':'';
+  progress(c,paused,lazy);
   DS.rows=[];DS.ids=[];
   if(!c.t&&!ROOT.d.size){DS.empty=`<tr><td colspan="7" class="empty"><b>${M.L.loaded||M.R.loaded?'讀取中…':'選擇或拖放兩個資料夾開始比對'}</b>${M.L.loaded||M.R.loaded?'':'把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。'}</td></tr>`;paintDir();return}
   const okF=it=>qHit(it.k)&&okF0(it),okF0=it=>DS.f==='all'||(DS.f==='same'?it.s==='same':DS.f==='orph'?(it.s==='l'||it.s==='r'):it.s!=='same');
@@ -1361,10 +1405,13 @@ $('#bCmpSel').onclick=()=>{
   if(!DS.selSet.size){toast('請先選取要比對的檔案或資料夾（Ctrl / Shift 可多選）');return}
   DS.stopped=false;let dirs=0;for(const X of['L','R'])M[X].userPaused=false;
   for(const id of DS.selSet){const p=id.slice(1);if(id[0]==='d'){dirs++;DS.want.push(p);for(const X of['L','R'])scanAllow(X,p,true)}else{const it=DS.byIx[+p];if(it)DS.want.push(it.k)}}
+  const pre=[],fs=new Set;for(const id of DS.selSet){if(id[0]==='d')pre.push(id.slice(1));else{const it=DS.byIx[+id.slice(1)];if(it)fs.add(it.k)}}
+  const names=[...pre,...fs].map(x=>x.split('/').pop()||'/');
+  DS.job={label:names.length>2?`${names.slice(0,2).join('、')} 等 ${names.length} 項`:names.join('、'),pre,files:fs,t0:performance.now(),t1:null};
   const n=compareItems(selectedItems());req();
   toast(dirs?`讀取並比對選取的 ${dirs} 個資料夾${n?`（已可比對 ${nf(n)} 個檔案）`:''}`:n?`比對 ${nf(n)} 個檔案`:'選取的檔案只在一側，沒有可比對的');
 };
-$('#bCmpAll').onclick=()=>{DS.stopped=false;DS.want=[''];for(const X of['L','R'])M[X].userPaused=false;for(const X of['L','R'])scanResume(X);const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(`讀取並比對全部${n?`（已可比對 ${nf(n)} 個檔案）`:''}`);req()};
+$('#bCmpAll').onclick=()=>{DS.job=null;DS.stopped=false;DS.want=[''];for(const X of['L','R'])M[X].userPaused=false;for(const X of['L','R'])scanResume(X);const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(`讀取並比對全部${n?`（已可比對 ${nf(n)} 個檔案）`:''}`);req()};
 $('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
 $('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
 function stopAll(){DS.stopped=true;for(const X of['L','R']){const m=M[X];if(m.worker){m.worker.terminate();m.worker=null}if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}metaQ=[];cmpI=cmpQ.length}
