@@ -222,6 +222,7 @@ td.mid{font-weight:700;color:var(--mute)}td.pd{color:var(--mute)}
 .pg{flex:1;height:9px;background:var(--bg);border:1px solid var(--rule);border-radius:5px;overflow:hidden;position:relative}
 .pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc);transition:width .25s}
 .pg.ind i{width:28%;animation:pgind 1.1s linear infinite}
+.pg.pz i{background:var(--mute)}
 @keyframes pgind{from{left:-28%}to{left:100%}}
 #pgTxt{font-weight:400;min-width:6.5em;text-align:right;font-variant-numeric:tabular-nums}
 #dstat em{font-style:normal;color:var(--mute);margin-left:12px}#dstat em:first-child{margin-left:0}
@@ -256,7 +257,7 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bCpR" title="把選取的檔案或資料夾從左側複製到右側"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5"/></svg>複製到右</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bRefresh" title="重新比對"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.5h-3.5"/></svg>重新整理</button>
-    <button class="tbtn" id="bStop" title="停止比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
+    <button class="tbtn" id="bStop" title="暫停讀取與比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
     <span class="tsep"></span>
     <label class="flt" title="只顯示檔名符合的項目，可用 * 和 ?（含 / 時比對完整路徑）"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg><input id="dq" placeholder="篩選檔名，例如 *.c 或 wifi" spellcheck="false"></label>
     <button class="tbtn" id="bDAI" title="用公司內網的 AI 總結資料夾比對結果（有選取時只總結選取的項目）"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>AI 總結</button>
@@ -398,7 +399,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.3 · 2026-12-07';
+const VER='v3.4 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -943,7 +944,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
 const DEFEX='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
-const DS={auto:true,f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
+const DS={want:[],auto:true,f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
 try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex;if(o.auto===false)DS.auto=false}catch(e){}
 const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex,auto:DS.auto}))}catch(e){}};
 const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
@@ -975,9 +976,23 @@ function ensureDir(p){
   nd=newNode(name,p);par.d.set(name,nd);DS.nodes.set(p,nd);if(DS.expandAll)DS.open.add(p);return nd;
 }
 /* is directory D known to be missing (or fully listed) on side X? */
+const allowOk=(m,t)=>!m.paused||m.allow.some(a=>a.deep?(a.p===''||t.p===a.p||t.p.startsWith(a.p+'/')):t.p===a.p);
+function pickTask(m){
+  while(m.pq.length){const x=m.pq.shift();if(!x.taken&&allowOk(m,x))return x}
+  while(m.qi<m.q.length&&m.q[m.qi].taken)m.qi++;
+  if(!m.paused)return m.qi<m.q.length?m.q[m.qi++]:null;
+  for(let i=m.qi;i<m.q.length;i++){const x=m.q[i];if(!x.taken&&allowOk(m,x))return x}
+  return null;
+}
+/* scanning control for one side */
+function scanAllow(X,p,deep){const m=M[X];if(m.done||!m.loaded)return;if(!m.paused)return;m.allow.push({p,deep});m.idle=false;
+  if(m.worker)m.worker.postMessage({cmd:'allow',p,deep});else for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&allowOk(m,t)&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}
+function scanPause(X){const m=M[X];if(m.done||!m.loaded)return;m.paused=true;m.allow=[];if(m.worker)m.worker.postMessage({cmd:'pause'})}
+function scanResume(X){const m=M[X];if(m.done||!m.loaded)return;m.paused=false;m.allow=[];m.idle=false;if(m.worker)m.worker.postMessage({cmd:'resume'})}
+const sideBusy=X=>{const m=M[X];return m.loaded&&!m.done&&!(m.paused&&m.idle)};
 function settled(X,D){const m=M[X];if(m.done)return true;let p=D;while(!m.dirs.has(p))p=dirOf(p);return m.scanned.has(p)}
 function upd(it){
-  if(it.l&&it.r){if(it.s!=='same'&&it.s!=='diff'&&it.s!=='wait'){if(DS.auto||it.copied){it.s='wait';metaQ.push(it);kick()}else it.s='pend'}}
+  if(it.l&&it.r){if(it.s!=='same'&&it.s!=='diff'&&it.s!=='wait'){if((DS.auto||it.copied||wanted(it.k))&&!DS.stopped){it.s='wait';metaQ.push(it);kick()}else it.s='pend'}}
   else{const X=it.l?'R':'L';it.s=settled(X,dirOf(it.k))?(it.l?'l':'r'):'scan'}
 }
 function addFile(X,k,f){
@@ -985,6 +1000,7 @@ function addFile(X,k,f){
   if(!it){it={k,ix:ixc++,l:null,r:null,s:'scan'};IT.set(k,it);DS.byIx[it.ix]=it;ensureDir(dirOf(k)).f.push(it)}
   it[X==='L'?'l':'r']=f;it.fl=null;upd(it);
 }
+const wanted=k=>DS.want.some(p=>p===''||k===p||k.startsWith(p+'/'));
 function resolvePending(){for(const it of IT.values())if(it.s==='scan')upd(it)}
 
 /* sources: File System Access handles ('h'), legacy entries ('e'), a virtual root of dropped items ('v') */
@@ -997,18 +1013,30 @@ async function listDir(t){
 const readFile=c=>lim(()=>c.kind==='h'?c.ref.getFile():new Promise((res,rej)=>c.ref.file(res,rej)));
 /* folder scanning runs in a background worker: the page never waits on the disk */
 const SCAN_WORKER=`
-let stop=false,q=[],qi=0,pq=[],busy=0,exRe=null,batch={files:[],dirs:[],scanned:[]},last=0,count=0,err=0,skip=0,cur='';
+let stop=false,q=[],qi=0,pq=[],busy=0,exRe=null,batch={files:[],dirs:[],scanned:[]},last=0,count=0,err=0,skip=0,cur='',paused=false,allow=[],idleSent=false;
 const ex=n=>exRe&&exRe.test(n);
+const ok=t=>!paused||allow.some(a=>a.deep?(a.p===''||t.p===a.p||t.p.startsWith(a.p+'/')):t.p===a.p);
 function flush(force){const t=Date.now();if(!force&&t-last<120&&batch.files.length<3000)return;last=t;postMessage({type:'batch',files:batch.files,dirs:batch.dirs,scanned:batch.scanned,cur,count,err,skip});batch={files:[],dirs:[],scanned:[]}}
 async function list(t){const out=[];if(t.v){for(const h of t.v)out.push([h.name,h]);return out}for await(const [n,h] of t.h.entries())out.push([n,h]);return out}
 async function pool(arr,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,arr.length)},async()=>{while(i<arr.length&&!stop){await fn(arr[i++])}}))}
+function pick(){
+  while(pq.length){const x=pq.shift();if(!x.taken&&ok(x))return x}
+  while(qi<q.length&&q[qi].taken)qi++;
+  if(!paused)return qi<q.length?q[qi++]:null;
+  for(let i=qi;i<q.length;i++){const x=q[i];if(!x.taken&&ok(x))return x}
+  return null;
+}
+const left=()=>{for(let i=qi;i<q.length;i++)if(!q[i].taken)return true;return false};
 async function work(){
   for(;;){
-    if(stop)return;let t=null;
-    while(pq.length){const x=pq.shift();if(!x.taken){t=x;break}}
-    if(!t)while(qi<q.length){const x=q[qi++];if(!x.taken){t=x;break}}
-    if(!t){if(!busy)return;await new Promise(r=>setTimeout(r,10));continue}
-    t.taken=true;busy++;cur=t.p;
+    if(stop)return;const t=pick();
+    if(!t){
+      if(busy){await new Promise(r=>setTimeout(r,10));continue}
+      if(!left())return;
+      if(!idleSent){idleSent=true;flush(true);postMessage({type:'idle'})}
+      await new Promise(r=>setTimeout(r,40));continue;
+    }
+    idleSent=false;t.taken=true;busy++;cur=t.p;
     try{
       const kids=await list(t),files=[];
       for(const [n,h] of kids){if(ex(n)){skip++;continue}const cp=t.p?t.p+'/'+n:n;if(h.kind==='directory'){batch.dirs.push(cp);q.push({p:cp,h})}else files.push([cp,h])}
@@ -1020,7 +1048,10 @@ async function work(){
 onmessage=async e=>{
   const d=e.data;
   if(d.cmd==='prio'){for(let i=qi;i<q.length;i++){const t=q[i];if(!t.taken&&(t.p===d.p||t.p.startsWith(d.p+'/')))pq.push(t)}return}
-  if(d.cmd==='scan'){exRe=d.ex?new RegExp(d.ex,'i'):null;q=[d.list?{p:'',v:d.list}:{p:'',h:d.root}];await Promise.all(Array.from({length:6},work));flush(true);postMessage({type:'done',count,err,skip})}
+  if(d.cmd==='allow'){allow.push({p:d.p,deep:d.deep});idleSent=false;for(let i=qi;i<q.length;i++){const t=q[i];if(!t.taken&&ok(t)&&(t.p===d.p||t.p.startsWith(d.p+'/')))pq.push(t)}return}
+  if(d.cmd==='pause'){paused=true;allow=[];return}
+  if(d.cmd==='resume'){paused=false;allow=[];idleSent=false;return}
+  if(d.cmd==='scan'){exRe=d.ex?new RegExp(d.ex,'i'):null;paused=!!d.paused;allow=d.allow||[];q=[d.list?{p:'',v:d.list}:{p:'',h:d.root}];await Promise.all(Array.from({length:6},work));flush(true);postMessage({type:'done',count,err,skip})}
 };`;
 let workerURL=null;
 function scanInWorker(X,m,gen,src){
@@ -1035,12 +1066,14 @@ function scanInWorker(X,m,gen,src){
       for(const p of d.dirs){m.dirs.add(p);ensureDir(p)}
       for(const [k,f,h] of d.files){m.fh.set(k,h);addFile(X,k,f)}
       for(const p of d.scanned){m.scanned.add(p);m.dcount++}
-      m.count=d.count;m.err=d.err;m.skip=d.skip;m.cur=d.cur;req();
-    }else if(d.type==='rootErr')m.rootErr=new Error(d.msg);
+      m.count=d.count;m.err=d.err;m.skip=d.skip;m.cur=d.cur;m.idle=false;req();
+    }else if(d.type==='idle'){m.idle=true;m.cur='';req()}
+    else if(d.type==='rootErr')m.rootErr=new Error(d.msg);
     else if(d.type==='done'){w.terminate();m.worker=null;finishScan(X,m,gen,src)}
   };
   w.onerror=ev=>{ev.preventDefault?.();console.warn('scan worker failed, scanning on the page instead',ev.message);w.terminate();m.worker=null;if(M[X]===m&&m.gen===gen&&!m.count)startScan(X,{...src,noWorker:true})};
-  try{w.postMessage(src.kind==='v'?{cmd:'scan',list:src.ref.map(c=>c.ref),ex:exRe?exRe.source:''}:{cmd:'scan',root:src.ref,ex:exRe?exRe.source:''})}
+  const base={cmd:'scan',ex:exRe?exRe.source:'',paused:m.paused,allow:m.allow};
+  try{w.postMessage(src.kind==='v'?{...base,list:src.ref.map(c=>c.ref)}:{...base,root:src.ref})}
   catch(e){console.warn('cannot hand folder to worker',e);w.terminate();m.worker=null;return false}
   console.info('Any Compare: 背景執行緒掃描',src.name);
   return true;
@@ -1055,16 +1088,23 @@ function finishScan(X,m,gen,src){
 function startScan(X,src){
   M[X].worker?.terminate();
   const gen=(M[X].gen||0)+1,m=M[X]=newSide();m.gen=gen;m.src=src;m.name=src.name;m.done=false;m.loaded=true;m.t0=performance.now();
+  /* auto compare off: list only the top level; folders load when opened or compared */
+  m.paused=!DS.auto;m.allow=m.paused?[{p:'',deep:false}]:[];
   DS.stopped=false;rebuild();dname(X);req();
   if(!src.noWorker&&scanInWorker(X,m,gen,src))return;
   m.q=[{p:'',ref:src.ref,kind:src.kind}];
   const worker=async()=>{
     for(;;){
       if(m.gen!==gen||M[X]!==m)return;
-      let t=null;while(m.pq.length){const x=m.pq.shift();if(!x.taken){t=x;break}}
-      if(!t)while(m.qi<m.q.length){const x=m.q[m.qi++];if(!x.taken){t=x;break}}
-      if(!t){if(m.busy===0)return;await sleep(15);continue}
-      t.taken=true;m.busy++;m.cur=t.p;
+      const t=pickTask(m);
+      if(!t){
+        if(m.busy){await sleep(15);continue}
+        let more=false;for(let i=m.qi;i<m.q.length;i++)if(!m.q[i].taken){more=true;break}
+        if(!more)return;
+        if(!m.idle){m.idle=true;m.cur='';req()}
+        await sleep(40);continue;
+      }
+      m.idle=false;t.taken=true;m.busy++;m.cur=t.p;
       try{
         const kids=await listDir(t),files=[];
         for(const c of kids){
@@ -1114,7 +1154,7 @@ async function pickDir(X){
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 $$('[data-pick]').forEach(b=>b.onclick=()=>pickDir(b.dataset.pick));
 for(const X of['L','R'])$('#d'+X).addEventListener('change',e=>{const fl=e.target.files;if(!fl.length)return;startList(X,fl);e.target.value=''});
-function rescan(X){const s=M[X].src;if(!s)return;if(s.kind==='i')startList(X,s.list);else startScan(X,s)}
+function rescan(X){DS.want=[];const s=M[X].src;if(!s)return;if(s.kind==='i')startList(X,s.list);else startScan(X,s)}
 
 /* comparing: metadata first (in slices, never blocking the page), then optional byte compare */
 const quickSt=(l,r)=>Math.abs(l.lastModified-r.lastModified)<=2000?'same':'diff';
@@ -1147,7 +1187,8 @@ const dname=X=>{
   const sec=(((m.done?m.t1:performance.now())-m.t0)/1000).toFixed(1);
   const el=$('#sbD'+X),side=X==='L'?'左':'右';
   el.textContent=!m.loaded?'':m.done?`${side}　${nf(m.count)} 檔 · ${nf(m.dcount)} 夾 · ${sec} 秒${m.skip?` · 排除 ${nf(m.skip)}`:''}${m.err?` · 略過 ${m.err}`:''}`
-    :`${side}　掃描 ${nf(m.count)} 檔 · ${sec} 秒 · ${m.cur||'/'}`;
+    :m.paused&&m.idle?`${side}　已讀 ${nf(m.count)} 檔 · ${nf(m.scanned.size)} 夾${m.userPaused?'（已暫停）':'（其餘資料夾展開或比對時才讀取）'}`
+    :`${side}　讀取 ${nf(m.count)} 檔 · ${sec} 秒 · ${m.cur||'/'}`;
   el.title=m.loaded?(m.done?el.textContent:'目前掃描：'+(m.cur||'/')):'';
 };
 
@@ -1173,14 +1214,21 @@ function renderDir(){
   if(!(M.L.done&&M.R.done))resolvePending();
   agg(ROOT);const c=ROOT.c,busy=!M.L.done||!M.R.done||metaQ.length||cmpRun;
   dname('L');dname('R');
-  $('#bStop').disabled=!busy||DS.stopped;
+  const paused=isPaused(),lazy=['L','R'].some(X=>M[X].loaded&&!M[X].done&&M[X].paused&&!M[X].userPaused);
+  const working=['L','R'].some(sideBusy)||metaQ.length||cmpRun;
+  $('#bStop').disabled=!(working||paused);
+  $('#bStop').lastChild.textContent=paused?'繼續':'停止';
+  $('#bStop').title=paused?'繼續讀取與比對':'暫停讀取與比對';
   const sc_=(l,v)=>`<em>${l}</em><b>${nf(v)}</b>`;
   $('#dstat').innerHTML=c.t?sc_('檔案',c.t)+sc_('不同',c.diff)+sc_('只在左',c.l)+sc_('只在右',c.r)+sc_('相同',c.same)+(c.pend?sc_('未比對',c.pend):'')+(qRe?sc_('符合',c.m):''):'';
   const scanning=['L','R'].filter(X=>M[X].loaded&&!M[X].done),pg=$('#pg');let pct=-1,label='';
-  if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0;label=`掃描 ${Math.floor(pct)}%`}
-  else if(c.wait){const done=c.same+c.diff;pct=done/(done+c.wait)*100;label=`比對 ${Math.floor(pct)}%`}
-  else if(c.t){pct=100;label=DS.stopped?'已停止':c.pend?'等待選取':'完成'}
-  pg.classList.toggle('ind',!!scanning.length&&pct<1);$('#pgBar').style.width=(pct<0?0:pct)+'%';$('#pgTxt').textContent=label;
+  const runS=scanning.filter(sideBusy);
+  if(c.wait&&!runS.length){const done=c.same+c.diff;pct=done/(done+c.wait)*100;label=`比對 ${Math.floor(pct)}%`}
+  else if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0;
+    label=paused?`已暫停 ${Math.floor(pct)}%`:runS.length?`讀取 ${Math.floor(pct)}%`:lazy?`已讀 ${Math.floor(pct)}% · 待選取`:`讀取 ${Math.floor(pct)}%`}
+  else if(c.t){pct=100;label=paused?'已暫停':c.pend?'待選取':'完成'}
+  if(paused){if(scanning.length){const f=scanning.reduce((a,X)=>a+M[X].dirs.size,0),d=scanning.reduce((a,X)=>a+M[X].scanned.size,0);pct=f?Math.min(99,d/f*100):0}else{const done=c.same+c.diff;pct=done+c.wait+c.pend?done/(done+c.wait+c.pend)*100:100}label=`已暫停 ${Math.floor(pct)}%`}
+  pg.classList.toggle('ind',!!runS.length&&pct<1);pg.classList.toggle('pz',paused||(!runS.length&&!c.wait&&lazy));$('#pgBar').style.width=(pct<0?0:pct)+'%';$('#pgTxt').textContent=label;
   $('#pgc').title=DS.curCmp?'比對：'+DS.curCmp:scanning.length?'掃描進度以「已列出的資料夾 / 目前找到的資料夾」估算':'';
   DS.rows=[];DS.ids=[];
   if(!c.t&&!ROOT.d.size){DS.empty=`<tr><td colspan="7" class="empty"><b>${M.L.loaded||M.R.loaded?'讀取中…':'選擇或拖放兩個資料夾開始比對'}</b>${M.L.loaded||M.R.loaded?'':'把資料夾拖到左半或右半，一次拖兩個會分別放左右；也可以按路徑列右邊的資料夾圖示。'}</td></tr>`;paintDir();return}
@@ -1237,7 +1285,7 @@ async function openItem(it){
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
 function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;if(m.worker){m.worker.postMessage({cmd:'prio',p});continue}for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
-function setOpen(p,on){if(on){DS.open.add(p);prioritize(p)}else DS.open.delete(p);renderDir()}
+function setOpen(p,on){if(on){DS.open.add(p);prioritize(p);for(const X of['L','R'])if(!M[X].userPaused)scanAllow(X,p,false)}else DS.open.delete(p);renderDir()}
 const showSel=()=>{for(const tr of $('#dt tbody').rows)tr.classList.toggle('sel',DS.selSet.has(tr.dataset.id));const n=DS.selSet.size;$('#bCpL').disabled=$('#bCpR').disabled=!n};
 const selId=(id,ev)=>{
   if(ev&&(ev.ctrlKey||ev.metaKey)){DS.selSet.has(id)?DS.selSet.delete(id):DS.selSet.add(id);DS.sel=id}
@@ -1306,18 +1354,36 @@ $('#cpGo').onclick=async()=>{
 $('#bAuto').setAttribute('aria-pressed',DS.auto);
 function stopCompare(){metaQ=[];cmpI=cmpQ.length;DS.curCmp=''}
 $('#bAuto').onclick=()=>{DS.auto=!DS.auto;saveDir();$('#bAuto').setAttribute('aria-pressed',DS.auto);
-  if(DS.auto){const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(n?`開始比對其餘 ${nf(n)} 個檔案`:'自動比對已開啟')}
-  else{stopCompare();for(const it of IT.values())if(it.s==='wait')it.s='pend';req();toast('自動比對已關閉：選取檔案或資料夾後按「比對選取」')}};
-$('#bCmpSel').onclick=()=>{if(!DS.selSet.size){toast('請先選取要比對的檔案或資料夾（Ctrl / Shift 可多選）');return}const n=compareItems(selectedItems());toast(n?`比對 ${nf(n)} 個檔案`:'選取的項目沒有兩邊都有的檔案')};
-$('#bCmpAll').onclick=()=>{const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(n?`比對 ${nf(n)} 個檔案`:'沒有尚未比對的檔案')};
+  if(DS.auto){DS.stopped=false;for(const X of['L','R'])scanResume(X);const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(n?`繼續讀取並比對其餘 ${nf(n)} 個檔案`:'自動比對已開啟')}
+  else{for(const X of['L','R'])scanPause(X);stopCompare();for(const it of IT.values())if(it.s==='wait')it.s='pend';DS.want=[];req();toast('自動比對已關閉：只讀取展開的資料夾；選取後按「比對選取」')}};
+/* compare the selection: load the selected folders (only those) on both sides, compare files as they arrive */
+$('#bCmpSel').onclick=()=>{
+  if(!DS.selSet.size){toast('請先選取要比對的檔案或資料夾（Ctrl / Shift 可多選）');return}
+  DS.stopped=false;let dirs=0;for(const X of['L','R'])M[X].userPaused=false;
+  for(const id of DS.selSet){const p=id.slice(1);if(id[0]==='d'){dirs++;DS.want.push(p);for(const X of['L','R'])scanAllow(X,p,true)}else{const it=DS.byIx[+p];if(it)DS.want.push(it.k)}}
+  const n=compareItems(selectedItems());req();
+  toast(dirs?`讀取並比對選取的 ${dirs} 個資料夾${n?`（已可比對 ${nf(n)} 個檔案）`:''}`:n?`比對 ${nf(n)} 個檔案`:'選取的檔案只在一側，沒有可比對的');
+};
+$('#bCmpAll').onclick=()=>{DS.stopped=false;DS.want=[''];for(const X of['L','R'])M[X].userPaused=false;for(const X of['L','R'])scanResume(X);const n=compareItems([...IT.values()].filter(i=>i.s==='pend'));toast(`讀取並比對全部${n?`（已可比對 ${nf(n)} 個檔案）`:''}`);req()};
 $('#bDSwap').onclick=()=>{const t=M.L;M.L=M.R;M.R=t;rebuild();requeueAll()};
 $('#bRefresh').onclick=()=>{rescan('L');rescan('R')};
 function stopAll(){DS.stopped=true;for(const X of['L','R']){const m=M[X];if(m.worker){m.worker.terminate();m.worker=null}if(!m.done){m.gen++;m.done=true;m.t1=performance.now();m.cur=''}}metaQ=[];cmpI=cmpQ.length}
-$('#bStop').onclick=()=>{stopAll();req()};
+/* Stop = pause (nothing unscanned is judged); the same button then resumes */
+function isPaused(){return DS.stopped||['L','R'].some(X=>M[X].loaded&&!M[X].done&&M[X].paused&&M[X].userPaused)}
+$('#bStop').onclick=()=>{
+  if(isPaused()){
+    DS.stopped=false;for(const X of['L','R']){const m=M[X];if(m.userPaused){m.userPaused=false;if(DS.auto)scanResume(X);else{scanAllow(X,'',false);for(const p of DS.want)scanAllow(X,p,true);for(const p of DS.open)scanAllow(X,p,false)}}}
+    const n=compareItems([...IT.values()].filter(i=>i.s==='pend'&&(DS.auto||wanted(i.k))));toast(`繼續${n?`，比對 ${nf(n)} 個檔案`:''}`);
+  }else{
+    for(const X of['L','R']){const m=M[X];if(m.loaded&&!m.done){scanPause(X);m.userPaused=true}}
+    stopCompare();for(const it of IT.values())if(it.s==='wait')it.s='pend';DS.stopped=true;toast('已暫停：還沒讀到的部分顯示「…」，不會被判成只在一側');
+  }
+  req();
+};
 /* leaving the page: stop issuing file-system work at once so the tab can close cleanly */
 const shutdown=()=>{stopAll();clearTimeout(rqT);rqT=1};
 addEventListener('pagehide',shutdown);addEventListener('beforeunload',shutdown);
-$('#bExp').onclick=()=>{DS.expandAll=true;DS.open=new Set(DS.nodes.keys());renderDir()};
+$('#bExp').onclick=()=>{DS.expandAll=true;DS.open=new Set(DS.nodes.keys());for(const p of DS.nodes.keys())for(const X of['L','R'])if(!M[X].userPaused&&!M[X].scanned.has(p))scanAllow(X,p,false);renderDir()};
 $('#bCol').onclick=()=>{DS.expandAll=false;DS.open=new Set(['']);renderDir()};
 $$('#vDir [data-f]').forEach(b=>b.onclick=()=>{DS.f=b.dataset.f;$$('#vDir [data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('.dwrap').scrollTop=0;renderDir()});
 $('#bDRules').onclick=()=>{$$('[name=dm]').forEach(r=>r.checked=r.value===DS.mode);$('#dEx').value=DS.ex;$('#dlgDR').showModal()};
