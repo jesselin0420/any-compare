@@ -104,6 +104,19 @@ td.none{padding:60px 16px!important;font-size:14px!important;color:var(--mute)}t
 #edit{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);min-height:0;background:var(--gut)}
 #edit textarea{font:var(--fs,13px)/1.45 var(--mono);border:0;padding:4px 6px;background:var(--bg);resize:none;white-space:pre;overflow:auto;tab-size:var(--tab,4)}
 #edit textarea:first-child{grid-column:1}#edit textarea:last-child{grid-column:3}
+#hx{overflow:auto;overflow-anchor:none;min-height:0;grid-column:2}
+#hg{border-collapse:collapse;table-layout:fixed;font:var(--fs,13px)/1.45 var(--mono);white-space:pre;width:max-content;min-width:100%}
+col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(16ch + 12px)}
+#hg td{padding:0 6px;vertical-align:top;overflow:hidden}
+#hg td.o{color:var(--mute);background:var(--gut);border-right:1px solid var(--rule);user-select:none}
+#hg td.a{border-left:1px dotted var(--rule)}
+#hg tr.hd td.h,#hg tr.hd td.a{background:var(--chg)}
+#hg b{background:var(--chgw);color:var(--dif);font-weight:inherit}
+#hg tr.cur td.o{background:var(--acc);color:#fff;border-color:var(--acc)}
+#hg tr.sl td.h,#hg tr.sl td.a{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 13%,transparent)}
+#hg tr.brk td{border-top:2px solid var(--rule)}
+#hg tr.sp td{padding:0;background:none;border:0}
+.det b{background:var(--chgw);color:var(--dif);font-weight:inherit}
 .det{border-top:1px solid var(--rule);background:var(--bg);font:var(--fs,13px)/1.5 var(--mono)}
 .det div{display:flex;gap:8px;padding:0 6px;white-space:pre;overflow:hidden;min-height:1.5em;tab-size:var(--tab,4)}
 .det div+div{border-top:1px dashed var(--rule)}
@@ -116,6 +129,7 @@ td.none{padding:60px 16px!important;font-size:14px!important;color:var(--mute)}t
     <button class="tbtn" data-v="diff" aria-pressed="false" title="只顯示差異"><svg viewBox="0 0 20 20"><path d="M4 8h12M4 12h12M13 4L7 16"/></svg>差異</button>
     <button class="tbtn" data-v="same" aria-pressed="false" title="只顯示相同"><svg viewBox="0 0 20 20"><path d="M4 8h12M4 12h12"/></svg>相同</button>
     <button class="tbtn" data-v="ctx" aria-pressed="false" title="差異與前後 3 行"><svg viewBox="0 0 20 20"><path d="M4 4h6M4 10h12M4 16h6"/></svg>上下文</button>
+    <button class="tbtn" id="bHex" aria-pressed="false" title="十六進位比對（binary 檔會自動切換）"><svg viewBox="0 0 20 20"><path d="M3 6.5c0-1.5 3-1.5 3 0v7c0 1.5-3 1.5-3 0zM8 7l4 6M12 7l-4 6M14 5v10M14 10h3M17 5v10"/></svg>十六進位</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bPrev" title="上一個差異區段 (Shift+F8 / Alt+↑)"><svg viewBox="0 0 20 20"><path d="M10 16V4M5 9l5-5 5 5"/></svg>上一個</button>
     <button class="tbtn" id="bNext" title="下一個差異區段 (F8 / Alt+↓)"><svg viewBox="0 0 20 20"><path d="M10 4v12M5 11l5 5 5-5"/></svg>下一個</button>
@@ -139,6 +153,7 @@ td.none{padding:60px 16px!important;font-size:14px!important;color:var(--mute)}t
   <div class="main">
     <div id="map" title="差異地圖：點一下跳到該處"></div>
     <div id="sc"><table id="grid"></table></div>
+    <div id="hx" hidden><table id="hg"><colgroup><col class="ho"><col class="hh"><col class="ha"><col class="cm"><col class="ho"><col class="hh"><col class="ha"></colgroup><tbody></tbody></table></div>
     <div id="edit" hidden><textarea id="eL" spellcheck="false" placeholder="貼上左側內容…"></textarea><textarea id="eR" spellcheck="false" placeholder="貼上右側內容…"></textarea></div>
   </div>
   <div class="det" id="det"><div><i>左</i><span id="detL"></span></div><div><i>右</i><span id="detR"></span></div></div>
@@ -292,7 +307,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v2.5 · 2026-12-07';
+const VER='v2.6 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -372,9 +387,10 @@ function decodeS(s){
 async function loadFile(sd,f,label){
   const s=S[sd];
   if(!f){Object.assign(s,mk(),{name:label||'',loaded:!!label});return}
-  s.buf=await f.arrayBuffer();s.name=label||f.name;s.fname=f.name;s.loaded=true;
-  const t=decode(sd);s.bin=t.slice(0,8000).includes('\u0000');setText(sd,t);s.dirty=false;
-  if(s.bin)toast(s.fname+' 看起來是二進位檔');
+  s.buf=await f.arrayBuffer();s.name=label||f.name;s.fname=f.name;s.loaded=true;s.dirty=false;
+  const u=new Uint8Array(s.buf,0,Math.min(8000,s.buf.byteLength)),bom=(u[0]===0xFF&&u[1]===0xFE)||(u[0]===0xFE&&u[1]===0xFF);
+  s.bin=!bom&&u.includes(0);
+  if(s.bin||s.buf.byteLength>BIG){s.lines=[];s.eol='\n';s.fin=false;s.enc=''}else setText(sd,decode(sd));
 }
 const key=s=>{let t=s;if(opt.ws)t=t.replace(/\s+/g,' ').trim();if(opt.cs)t=t.toLowerCase();return t};
 const TK=/\s+|[A-Za-z0-9_]+|[^\s]/gu;
@@ -405,6 +421,11 @@ function pathbars(){
   for(const sd of['L','R']){const s=S[sd],p=$('#p'+sd);p.value=s.loaded?(s.dirty?'* ':'')+s.name:'';p.classList.toggle('dirty',s.dirty);p.title=p.value}
 }
 function render(keepCur){
+  hexMode=wantHex();setHexUI();
+  if(hexMode){if(!keepCur&&HX){HX.cur=-1;HX.sel=-1}startHex();pathbars();$('#bUndo').disabled=true;syncTab();return}
+  if(HX)HX.tok++;
+  for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.lines.length&&(s.bin||s.buf.byteLength>BIG))setText(sd,decode(sd))}
+  $('#bEdit').disabled=false;
   compute();
   const a=S.L.lines,b=S.R.lines,N=rows.length,keep=new Uint8Array(N),v=opt.view;
   if(v==='all')keep.fill(1);
@@ -442,6 +463,7 @@ function details(){
   const c=r&&r.h>=0?'d':'';$('#detL').className=c;$('#detR').className=c;
 }
 function mark(){
+  if(hexMode){hexPaintAll();return}
   $$('#grid tr.cur').forEach(x=>x.classList.remove('cur'));$$('#grid tr.sl').forEach(x=>x.classList.remove('sl'));
   if(cur>=0)$$(`#grid tr[data-h="${cur}"]`).forEach(x=>x.classList.add('cur'));
   if(selI>=0)$(`#grid tr[data-i="${selI}"]`)?.classList.add('sl');
@@ -450,6 +472,7 @@ function mark(){
   status();details();
 }
 function drawMap(){
+  if(hexMode){hexMap();return}
   const g=$('#grid'),H=g.offsetHeight||1,fst=[],lst=[];let s='';
   for(const tr of g.tBodies[0]?.rows||[]){const h=+tr.dataset.h;if(h>=0){if(!fst[h])fst[h]=tr;lst[h]=tr}}
   hunkTr=fst;
@@ -457,7 +480,7 @@ function drawMap(){
   $('#map').innerHTML=s+'<div class="vp"></div>';vp();
   const sc=$('#sc');document.documentElement.style.setProperty('--sbw',(sc.offsetWidth-sc.clientWidth)+'px');
 }
-function vp(){const sc=$('#sc'),v=$('#map .vp');if(!v)return;const H=sc.scrollHeight||1;v.style.top=sc.scrollTop/H*100+'%';v.style.height=Math.min(100,sc.clientHeight/H*100)+'%'}
+function vp(){const sc=scroller(),v=$('#map .vp');if(!v)return;const H=sc.scrollHeight||1;v.style.top=sc.scrollTop/H*100+'%';v.style.height=Math.min(100,sc.clientHeight/H*100)+'%'}
 function go(i){
   if(!hunks.length){toast('沒有差異');return}
   cur=(i+hunks.length)%hunks.length;selI=hunks[cur].r0;mark();
@@ -465,10 +488,12 @@ function go(i){
   if(tr)sc.scrollTo({top:tr.offsetTop-sc.clientHeight/2+tr.offsetHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 function next(d){
+  if(hexMode){hexNext(d);return}
   if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=hunkTr[k];return t&&t.offsetTop>top+20});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
 }
 const snap=()=>{undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
 function merge(h,to){
+  if(hexMode)return;
   const k=hunks[h];if(!k)return;snap();
   if(to==='R')S.R.lines.splice(k.rs,k.re-k.rs,...S.L.lines.slice(k.ls,k.le));else S.L.lines.splice(k.ls,k.le-k.ls,...S.R.lines.slice(k.rs,k.re));
   S[to].dirty=true;S[to].loaded=true;if(!S[to].name)S[to].name='未命名';
@@ -476,6 +501,7 @@ function merge(h,to){
 }
 function doUndo(){const u=undo.pop();if(!u)return;S.L.lines=u.L;S.R.lines=u.R;S.L.dirty=u.dl;S.R.dirty=u.dr;render(true)}
 function setEdit(on){
+  if(on&&hexMode)return;
   if(on){$('#eL').value=S.L.lines.join('\n');$('#eR').value=S.R.lines.join('\n')}
   else for(const sd of['L','R']){const v=$('#e'+sd).value,s=S[sd],e=s.eol,f=s.fin;if(v!==s.lines.join('\n')){snap();setText(sd,v);s.eol=e;s.fin=f;s.dirty=true;s.loaded=true;if(!s.name)s.name='未命名'}}
   editing=on;$('#edit').hidden=!on;$('#sc').hidden=on;$('#bEdit').setAttribute('aria-pressed',on);
@@ -485,11 +511,11 @@ const busy=()=>{$('#sbT1').innerHTML='<b>讀取與比對中…</b>'};
 const later=()=>{busy();setTimeout(()=>{try{render()}catch(e){$('#sbT1').textContent='比對失敗：'+e.message}},30)};
 async function save(sd){
   const s=S[sd];if(!s.loaded){toast('這一側沒有內容');return}
-  const txt=getText(sd),name=s.fname||'untitled.txt';
+  const txt=s.bin||!s.lines.length&&s.buf?s.buf:getText(sd),name=s.fname||'untitled.txt';
   try{
     if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(txt);await w.close();s.dirty=false;s.fname=h.name;s.name=h.name;render(true);toast('已儲存 '+h.name+'（UTF-8）');return}
   }catch(e){if(e.name==='AbortError')return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=name;document.body.append(a);a.click();a.remove();toast('已下載 '+name)}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:typeof txt==='string'?'text/plain':'application/octet-stream'}));a.download=name;document.body.append(a);a.click();a.remove();toast('已下載 '+name)}
   catch(e){clip(txt)}
 }
 
@@ -497,7 +523,7 @@ async function save(sd){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b&&b.dataset.act==='open')$('#f'+b.dataset.s).click();
-  else if(b&&b.dataset.act==='copy'){if(S[b.dataset.s].loaded)clip(getText(b.dataset.s))}
+  else if(b&&b.dataset.act==='copy'){const s=S[b.dataset.s];if(s.bin)toast('二進位檔不能複製成文字');else if(s.loaded)clip(getText(b.dataset.s))}
   else if(b&&b.dataset.act==='save')save(b.dataset.s);
   else if(b&&b.classList.contains('cp'))merge(+b.dataset.h,b.dataset.d);
   else{const tr=e.target.closest('#grid tbody tr[data-i]');if(tr){selI=+tr.dataset.i;const h=+tr.dataset.h;if(h>=0)cur=h;mark()}}
@@ -505,7 +531,7 @@ document.addEventListener('click',e=>{
 for(const sd of['L','R'])$('#f'+sd).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;snap();busy();await loadFile(sd,f);if(editing)$('#e'+sd).value=S[sd].lines.join('\n');else later();e.target.value=''});
 $$('#vText [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===opt.view);b.onclick=()=>{opt.view=b.dataset.v;saveOpt();invalidate();$$('#vText [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(editing)setEdit(false);else render(true)}});
 $('#bPrev').onclick=()=>next(-1);$('#bNext').onclick=()=>next(1);
-$('#bToL').onclick=()=>{if(cur>=0)merge(cur,'L')};$('#bToR').onclick=()=>{if(cur>=0)merge(cur,'R')};
+$('#bToL').onclick=()=>{if(cur>=0&&!hexMode)merge(cur,'L')};$('#bToR').onclick=()=>{if(cur>=0)merge(cur,'R')};
 $('#bEdit').onclick=()=>setEdit(!editing);$('#bUndo').onclick=doUndo;
 $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else render()};
 $('#bRules').onclick=()=>$('#dlgR').showModal();
@@ -514,8 +540,8 @@ bind('cWs','ws');bind('cCs','cs');
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
-$('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=$('#sc');sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
-const ro=new ResizeObserver(()=>{if(!editing)drawMap()});ro.observe($('#sc'));
+$('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=scroller();sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
+const ro=new ResizeObserver(()=>{if(!editing&&!hexMode)drawMap()});ro.observe($('#sc'));
 document.addEventListener('keydown',e=>{
   if($('#vText').hidden||document.querySelector('dialog[open]'))return;
   const inField=/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName);
@@ -851,6 +877,125 @@ $('#oWrap').onchange=e=>{set.wrap=e.target.checked;applySet(true)};
 $('#dReset').onclick=()=>{set={theme:'',fs:13,tab:4,wrap:true,c:{}};applySet(true);fillSet()};
 applySet(false);
 
+/* ---------- hex compare (binary files): 16 bytes a row, offset | hex | ASCII, same-offset comparison ---------- */
+let hexMode=false,hexForce=null,HX=null;
+const HEX=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
+const ASC=Array.from({length:256},(_,i)=>i>=32&&i<127?esc(String.fromCharCode(i)):'.');
+const BIG=32<<20;
+const scroller=()=>hexMode?$('#hx'):$('#sc');
+const sleep0=()=>new Promise(r=>setTimeout(r,0));
+function wantHex(){return hexForce!=null?hexForce:(S.L.bin||S.R.bin||(S.L.buf?.byteLength||0)>BIG||(S.R.buf?.byteLength||0)>BIG)}
+function startHex(){
+  const a=S.L.buf?new Uint8Array(S.L.buf):new Uint8Array(0),b=S.R.buf?new Uint8Array(S.R.buf):new Uint8Array(0);
+  if(HX&&HX.a.buffer===a.buffer&&HX.b.buffer===b.buffer&&HX.a.length===a.length&&HX.b.length===b.length){buildVis();hexPaintAll();return}
+  const tok=(HX?.tok||0)+1,L=Math.max(a.length,b.length),m=Math.min(a.length,b.length);
+  HX={a,b,n:Math.ceil(L/16),hunks:[],diffBytes:0,done:false,tok,cur:-1,sel:-1,R:[],C:[],total:0,pct:0};
+  buildVis();hexPaintAll();
+  (async()=>{
+    let last=-2,h=null;const add=r=>{if(r===last)return;if(h&&h.r1===r-1)h.r1=r;else{h={r0:r,r1:r};HX.hunks.push(h)}last=r};
+    for(let i0=0;i0<m;i0+=1<<20){
+      if(HX.tok!==tok)return;
+      const i1=Math.min(m,i0+(1<<20));
+      for(let i=i0;i<i1;i++)if(a[i]!==b[i]){HX.diffBytes++;add(i>>4)}
+      HX.pct=Math.round(i1/L*100);hexStatus();await sleep0();
+    }
+    if(HX.tok!==tok)return;
+    if(L>m){HX.diffBytes+=L-m;const r0=m>>4,r1=(L-1)>>4;if(h&&h.r1>=r0-1){h.r1=r1}else HX.hunks.push({r0,r1})}
+    HX.done=true;buildVis();hexPaintAll();
+  })();
+}
+/* visible rows as ranges, so a 500 MB file never needs a per-row array */
+function buildVis(){
+  const n=HX.n,H=HX.hunks,v=opt.view;let R=[];
+  if(!n){R=[]}
+  else if(v==='all'||!HX.done)R=[[0,n-1]];
+  else if(v==='diff')R=H.map(h=>[h.r0,h.r1]);
+  else if(v==='ctx'){for(const h of H){const a=Math.max(0,h.r0-3),b=Math.min(n-1,h.r1+3);if(R.length&&R[R.length-1][1]>=a-1)R[R.length-1][1]=Math.max(R[R.length-1][1],b);else R.push([a,b])}}
+  else{let p=0;for(const h of H){if(h.r0>p)R.push([p,h.r0-1]);p=h.r1+1}if(p<n)R.push([p,n-1])}
+  const C=[];let t=0;for(const [a,b] of R){C.push(t);t+=b-a+1}
+  HX.R=R;HX.C=C;HX.total=t;
+}
+function rowAt(i){const C=HX.C;let lo=0,hi=C.length-1;while(lo<hi){const md=(lo+hi+1)>>1;if(C[md]<=i)lo=md;else hi=md-1}return HX.R[lo][0]+(i-C[lo])}
+function idxOf(r){const R=HX.R;let lo=0,hi=R.length-1;while(lo<=hi){const md=(lo+hi)>>1;if(r<R[md][0])hi=md-1;else if(r>R[md][1])lo=md+1;else return HX.C[md]+r-R[md][0]}return -1}
+function hunkOf(r){const H=HX.hunks;let lo=0,hi=H.length-1;while(lo<=hi){const md=(lo+hi)>>1;if(r<H[md].r0)hi=md-1;else if(r>H[md].r1)lo=md+1;else return md}return -1}
+function sideCells(x,y,off){
+  if(off>=x.length)return[false,'<td class="o x"></td><td class="h x"></td><td class="a x"></td>'];
+  let hx='',as='',d=false;
+  for(let j=0;j<16;j++){
+    const i=off+j;if(j===8)hx+=' ';
+    if(i>=x.length){hx+='   ';as+=' ';continue}
+    const v=x[i];
+    if(i>=y.length||y[i]!==v){d=true;hx+=`<b>${HEX[v]}</b> `;as+=`<b>${ASC[v]}</b>`}else{hx+=HEX[v]+' ';as+=ASC[v]}
+  }
+  return[d,`<td class="o">${off.toString(16).padStart(8,'0')}</td><td class="h">${hx}</td><td class="a">${as}</td>`];
+}
+let RHX=19;const MAXH=8e6;
+function hexGeo(){const w=$('#hx'),n=HX?HX.total:0,full=n*RHX,scaled=full>MAXH,H=scaled?MAXH:full,vr=Math.ceil(w.clientHeight/RHX);return{scaled,H,vr,maxTop:Math.max(1,H-w.clientHeight)}}
+function hexScrollTo(i){const w=$('#hx'),g=hexGeo(),n=HX.total;w.scrollTop=g.scaled?Math.max(0,(i-g.vr/2)/Math.max(1,n-g.vr)*g.maxTop):Math.max(0,i*RHX-w.clientHeight/2)}
+function hexTopRow(){const w=$('#hx'),g=hexGeo(),n=HX.total;return g.scaled?Math.round(w.scrollTop/g.maxTop*(n-g.vr)):Math.floor(w.scrollTop/RHX)}
+function paintHex(again){
+  const w=$('#hx'),tb=$('#hg tbody'),n=HX?HX.total:0;
+  if(!n){tb.innerHTML=`<tr><td colspan="7" class="none"><b>沒有內容</b>開啟檔案後會以十六進位顯示。</td></tr>`;return}
+  const g=hexGeo(),top=w.scrollTop;let s,e,topPad;
+  if(!g.scaled){s=Math.max(0,Math.floor(top/RHX)-20);e=Math.min(n,Math.ceil((top+w.clientHeight)/RHX)+20);topPad=s*RHX}
+  else{s=Math.min(n-1,Math.max(0,Math.round(top/g.maxTop*(n-g.vr))));e=Math.min(n,s+g.vr+2);topPad=top}
+  const sp=h=>`<tr class="sp" style="height:${Math.max(0,h)}px"><td colspan="7"></td></tr>`,out=[];
+  if(topPad)out.push(sp(topPad));
+  const ch=HX.cur>=0?HX.hunks[HX.cur]:null;let prev=-2;
+  for(let i=s;i<e;i++){
+    const r=rowAt(i),off=r*16,[dl,L]=sideCells(HX.a,HX.b,off),[dr,R]=sideCells(HX.b,HX.a,off);
+    const cls=(dl||dr?'hd':'')+(ch&&r>=ch.r0&&r<=ch.r1?' cur':'')+(r===HX.sel?' sl':'')+(prev>=0&&r!==prev+1?' brk':'');prev=r;
+    out.push(`<tr data-r="${r}" class="${cls}">${L}<td class="m"></td>${R}</tr>`);
+  }
+  if(e<n)out.push(sp(g.scaled?g.H-topPad-(e-s)*RHX:(n-e)*RHX));
+  tb.innerHTML=out.join('');
+  const r=tb.querySelector('tr[data-r]');if(!again&&r&&r.offsetHeight&&Math.abs(r.offsetHeight-RHX)>.2){RHX=r.offsetHeight;paintHex(true)}
+}
+function hexMap(){
+  if(!HX)return;const n=HX.total||1,H=HX.hunks;let s='';
+  if(HX.done&&opt.view!=='same'){
+    const step=H.length>3000?Math.ceil(H.length/3000):1;
+    for(let k=0;k<H.length;k+=step){const h=H[k],h2=H[Math.min(H.length-1,k+step-1)],a=idxOf(h.r0),b=idxOf(h2.r1);if(a<0||b<0)continue;s+=`<div class="mk${k===HX.cur?' c':''}" style="top:${a/n*100}%;height:${(b-a+1)/n*100}%"></div>`}
+  }
+  $('#map').innerHTML=s+'<div class="vp"></div>';vp();
+}
+function hexStatus(){
+  if(!HX)return;const a=HX.a.length,b=HX.b.length;
+  $('#sbT1').innerHTML=!HX.done?`<b>比對中… ${HX.pct}%</b>`:HX.hunks.length?`<b>${nf(HX.hunks.length)}</b> 個差異區段 · ${nf(HX.diffBytes)} 個不同位元組`:(S.L.loaded&&S.R.loaded?'<b>內容相同</b>':'');
+  $('#sbT2').textContent=(HX.cur>=0?`區段 ${nf(HX.cur+1)} / ${nf(HX.hunks.length)}`:'')+(HX.sel>=0?`${HX.cur>=0?' · ':''}位移 0x${(HX.sel*16).toString(16)}`:'');
+  $('#sbTL').textContent=S.L.loaded?`左：十六進位 · ${nf(a)} 位元組（${fmt(a)}）`:'';
+  $('#sbTR').textContent=S.R.loaded?`右：十六進位 · ${nf(b)} 位元組（${fmt(b)}）`:'';
+}
+function hexDetails(){
+  let r=HX.sel;if(r<0&&HX.cur>=0)r=HX.hunks[HX.cur].r0;
+  const line=(x,y)=>{if(r<0||r*16>=x.length)return'';const [,c]=sideCells(x,y,r*16);return c.replace(/<\/?td[^>]*>/g,m=>m.startsWith('</')?'  ':'')};
+  $('#detL').innerHTML=line(HX.a,HX.b);$('#detR').innerHTML=line(HX.b,HX.a);$('#detL').className=$('#detR').className='';
+}
+function hexPaintAll(){paintHex();hexMap();hexStatus();hexDetails()}
+function hexGo(k){
+  const H=HX.hunks;if(!H.length){toast(HX.done?'沒有差異':'還在比對中');return}
+  HX.cur=(k+H.length)%H.length;HX.sel=H[HX.cur].r0;const i=idxOf(HX.sel);
+  if(i>=0)hexScrollTo(i);
+  hexPaintAll();
+}
+function hexNext(d){
+  if(HX.cur<0){const top=hexTopRow(),r=HX.total?rowAt(Math.min(HX.total-1,Math.max(0,top))):0;let k=HX.hunks.findIndex(h=>h.r0>=r);if(k<0)k=0;hexGo(d>0?k:k-1)}else hexGo(HX.cur+d);
+}
+function setHexUI(){
+  $('#hx').hidden=!hexMode;$('#sc').hidden=hexMode||editing;
+  $('#bHex').setAttribute('aria-pressed',hexMode);
+  for(const id of['bEdit','bToL','bToR','bUndo'])if(hexMode)$('#'+id).disabled=true;
+  if(!hexMode){$('#bEdit').disabled=false}
+}
+$('#hx').addEventListener('scroll',()=>{if(!hexMode)return;vp();if(!pqh)pqh=requestAnimationFrame(()=>{pqh=0;paintHex()})},{passive:true});let pqh=0;
+$('#hg').addEventListener('click',e=>{const tr=e.target.closest('tr[data-r]');if(!tr)return;HX.sel=+tr.dataset.r;const k=hunkOf(HX.sel);if(k>=0)HX.cur=k;paintHex();hexStatus();hexDetails();$$('#map .mk').forEach((m,i)=>m.classList.toggle('c',i===HX.cur))});
+new ResizeObserver(()=>{if(hexMode)hexPaintAll()}).observe($('#hx'));
+$('#bHex').onclick=()=>{
+  const on=!hexMode;hexForce=on;
+  if(!on)for(const sd of['L','R']){const s=S[sd];if(s.buf&&s.bin&&!s.lines.length){setText(sd,decode(sd))}}
+  if(editing)setEdit(false);render();
+};
+
 /* ---------- session tabs (one folder compare + any number of text compares) ---------- */
 let TABS=[],active='',tid=0;
 const ICT='<svg viewBox="0 0 20 20"><path d="M3 3h6v14H3zM11 3h6v14h-6zM5 7h2M5 10h2M13 7h2M13 10h2"/></svg>';
@@ -866,7 +1011,7 @@ function syncTab(){
 }
 function saveActive(){
   const t=curTab();if(!t)return;if(editing)setEdit(false);
-  Object.assign(t,{S:{L:S.L,R:S.R},undo,cur,selI,scroll:$('#sc').scrollTop,rows,hunks,html:$('#grid').innerHTML,stale:false});
+  Object.assign(t,{S:{L:S.L,R:S.R},undo,cur,selI,scroll:scroller().scrollTop,rows,hunks,html:hexMode?'':$('#grid').innerHTML,stale:false,hexForce,HX,hexMode});
 }
 function activate(id){
   if(id!==active)saveActive();
@@ -875,11 +1020,11 @@ function activate(id){
   const h=d?'#folder':'#text';if(location.hash!==h)history.replaceState(null,'','#'+h.slice(1));
   if(d)paintDir();
   else{
-    const t=curTab();S.L=t.S.L;S.R=t.S.R;undo=t.undo;cur=t.cur;selI=t.selI;
+    const t=curTab();S.L=t.S.L;S.R=t.S.R;undo=t.undo;cur=t.cur;selI=t.selI;hexForce=t.hexForce??null;HX=t.HX||null;
     if(t.redec){for(const sd of['L','R'])if(S[sd].buf&&!S[sd].dirty){const e=S[sd].eol;setText(sd,decode(sd))}t.redec=false;t.stale=true}
-    if(t.stale||!t.html)render(true);
-    else{rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length}
-    $('#sc').scrollTop=t.scroll;vp();
+    if(t.stale||!t.html||wantHex())render(true);
+    else{hexMode=false;setHexUI();rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length}
+    scroller().scrollTop=t.scroll;if(hexMode)hexPaintAll();vp();
   }
   renderTabs();
 }
