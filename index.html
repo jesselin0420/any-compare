@@ -330,6 +330,20 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .aiout h4{margin:8px 0 2px;font-size:14px}.aiout p{margin:3px 0}.aiout ul,.aiout ol{margin:3px 0;padding-left:22px}
 .aiout pre{background:var(--gut);padding:6px 8px;overflow:auto;font:12px/1.5 var(--mono);margin:4px 0}
 .rsbar{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:50;display:flex;gap:10px;align-items:center;background:var(--chrome);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.25);padding:8px 12px;border-radius:4px;font-size:13px;max-width:92vw}
+:root{--mgN:#2e9e5b;--mgO:#d9822b;--mgC:#d64545;--mgA:#8e5bd6}
+.bdg{display:inline-block;padding:0 7px;border-radius:9px;color:#fff;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.bdg.new{background:var(--mgN)}.bdg.old{background:var(--mgO)}.bdg.cf{background:var(--mgC)}.bdg.ai{background:var(--mgA)}.bdg.gr{background:var(--mute)}
+.mgdir{display:flex;align-items:center;gap:8px;justify-content:center;padding:6px;margin:4px 0;border:1px dashed var(--rule);border-radius:4px;font-size:13px}
+.mgdir .ar{font-size:18px;color:var(--mgN)}
+.pbx.mg-new,.pbx.mg-old{position:relative}
+.pbx.mg-new::before,.pbx.mg-old::before{content:attr(data-mg);flex:none;align-self:center;margin-right:4px;padding:0 7px;border-radius:9px;color:#fff;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
+.pbx.mg-new::before{background:var(--mgN)}.pbx.mg-old::before{background:var(--mgO)}
+.pbx.mg-new input{box-shadow:inset 3px 0 0 var(--mgN)}.pbx.mg-old input{box-shadow:inset 3px 0 0 var(--mgO)}
+#grid td.n.mt-n{box-shadow:inset 4px 0 0 var(--mgN)}#grid td.t.mt-n{background:color-mix(in srgb,var(--mgN) 12%,transparent)}
+#grid td.n.mt-p{box-shadow:inset 4px 0 0 var(--mgO)}#grid td.t.mt-p{background:color-mix(in srgb,var(--mgO) 14%,transparent)}
+#grid td.n.mt-c{box-shadow:inset 4px 0 0 var(--mgC)}#grid td.t.mt-c{background:color-mix(in srgb,var(--mgC) 16%,transparent)}
+#grid td.n.mt-a{box-shadow:inset 4px 0 0 var(--mgA)}#grid td.t.mt-a{background:color-mix(in srgb,var(--mgA) 14%,transparent)}
+.lgd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lgd i{display:inline-block;width:10px;height:10px;border-radius:2px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips .btn{height:24px;padding:0 8px;font-size:12px}
 #mgRes{max-height:38vh;overflow:auto;border:1px solid var(--rule);background:var(--bg);margin-top:6px}
 #mgRes:empty{display:none}
@@ -383,8 +397,9 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <dialog id="dlgMerge" style="width:min(980px,96vw)">
   <header><h2>智能合併：把新版合進舊版 repo</h2><button class="btn" data-close>關閉</button></header>
   <div class="bd2">
-    <div class="row"><span><b>舊版</b>（git repo，要被更新，結果直接寫回這裡）</span><select id="mgOld"></select></div>
-    <div class="row"><span><b>新版</b>（要合進來的版本）</span><span id="mgNew"></span></div>
+    <div class="row"><span><span class="bdg old">舊版</span> git repo，要被更新，結果直接寫回這裡</span><select id="mgOld"></select></div>
+    <div class="row"><span><span class="bdg new">新版</span> 要合進來的版本（只讀，不會被改）</span><span id="mgNew"></span></div>
+    <div class="mgdir" id="mgDir"></div>
     <div class="row"><p class="hint" id="mgGit" style="margin:0;flex:1"></p><button class="btn" id="mgPick" title="repo 工具的 .git 是捷徑，Chrome 讀不到；選 SDK 根目錄（有 .repo 的那層）就能找到每個 project 的 git">手動指定 .git / SDK</button></div>
     <h3>受保護的作者（他們 check in 的行不會被拿掉）</h3>
     <div class="row col"><textarea id="mgPat" rows="3" spellcheck="false" placeholder="一行一個，可用 * 和 ?&#10;*@luxshare-ict.com&#10;Jesse Lin&#10;jesse.*@example.com"></textarea></div>
@@ -448,7 +463,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.2 · 2026-12-08';
+const VER='v4.3 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -582,7 +597,7 @@ function render(keepCur){
     let lt=r.l!=null?esc(a[r.l]):'',rt=r.r!=null?esc(b[r.r]):'';
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null;return bi?`<td class="n pt" title="受保護：${esc(infText(bi))}">`:'<td class="n">'})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}">${rt}</td></tr>`;
+    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?{n:'從新版帶進來',p:'保留舊版（受保護）',c:'衝突：目前是舊版內容',a:'AI 建議'}[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
@@ -635,7 +650,7 @@ function next(d){
   if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=hunkTr[k];return t&&t.offsetTop>top+20});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
 }
 let keepBlame=false;
-const snap=()=>{if(!keepBlame){S.L.blame=null;S.R.blame=null}undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
+const snap=()=>{if(!keepBlame){S.L.blame=null;S.R.blame=null;S.R.mtag=null}undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
 function merge(h,to){
   if(hexMode)return;
   const k=hunks[h];if(!k)return;snap();
@@ -1819,22 +1834,22 @@ const infText=i=>!i?'':i.wt?'本機尚未 commit 的修改':i.c?`${i.c.sha.slice
 const infKey=i=>i.wt?'wt':i.c?i.c.sha:'?';
 /* the merge itself: diff OLD↔NEW, take NEW except where OLD lines are protected */
 function smartMerge(O,N,P,INF){
-  const out=[],org=[],conf=[],st={take:0,add:0,keep:0};let dl=[],il=[];
+  const out=[],org=[],tag=[],conf=[],st={take:0,add:0,keep:0};let dl=[],il=[];
   const flush=()=>{
     if(!dl.length&&!il.length)return;
     const pi=dl.filter(i=>P[i]);
-    if(!dl.length){for(const j of il){out.push(N[j]);org.push(null)}st.add++}
-    else if(!pi.length){for(const j of il){out.push(N[j]);org.push(null)}st.take++}
-    else if(!il.length){for(const i of pi){out.push(O[i]);org.push(INF[i])}st.keep++}
+    if(!dl.length){for(const j of il){out.push(N[j]);org.push(null);tag.push('n')}st.add++}
+    else if(!pi.length){for(const j of il){out.push(N[j]);org.push(null);tag.push('n')}st.take++}
+    else if(!il.length){for(const i of pi){out.push(O[i]);org.push(INF[i]);tag.push('p')}st.keep++}
     else{
       const start=out.length,infos=[],seen=new Set;for(const i of pi){const k=infKey(INF[i]);if(!seen.has(k)){seen.add(k);infos.push(INF[i])}}
-      for(const i of dl){out.push(O[i]);org.push(P[i]?INF[i]:null)}
+      for(const i of dl){out.push(O[i]);org.push(P[i]?INF[i]:null);tag.push('c')}
       conf.push({start,len:dl.length,oldLines:dl.map(i=>O[i]),oldOrg:dl.map(i=>P[i]?INF[i]:null),newLines:il.map(j=>N[j]),infos,done:null});
     }
     dl=[];il=[];
   };
-  for(const [o,i,j] of diff(O,N)){if(o===0){flush();out.push(O[i]);org.push(P[i]?INF[i]:null)}else if(o===1)dl.push(i);else il.push(j)}
-  flush();return{lines:out,org,conf,st};
+  for(const [o,i,j] of diff(O,N)){if(o===0){flush();out.push(O[i]);org.push(P[i]?INF[i]:null);tag.push(null)}else if(o===1)dl.push(i);else il.push(j)}
+  flush();return{lines:out,org,tag,conf,st};
 }
 const TDF=new TextDecoder('utf-8',{fatal:true});
 async function readTextFile(f){
@@ -1903,6 +1918,8 @@ async function mgOpen(){
 function mgSides(){
   $('#mgOld').innerHTML=['L','R'].map(X=>`<option value="${X}">${sideName(X)}側：${esc(M[X].name||'—')}</option>`).join('');$('#mgOld').value=MG.old;
   $('#mgNew').textContent=`${sideName(oth(MG.old))}側：${M[oth(MG.old)].name||'—'}`;
+  $('#mgDir').innerHTML=`<span class="bdg new">新版</span> ${sideName(oth(MG.old))}側 ${esc(M[oth(MG.old)].name||'—')} <span class="ar">➜ 合併進 ➜</span> <span class="bdg old">舊版</span> ${sideName(MG.old)}側 ${esc(M[MG.old].name||'—')}`;
+  mgMarkDir();
 }
 async function mgRepoInfo(){
   const el=$('#mgGit');el.className='hint';el.textContent='讀取 git…';
@@ -1956,7 +1973,7 @@ $('#mgRun').onclick=async()=>{
         const P=inf.map(i=>isProt(i,RX)),r=smartMerge(A.lines,B.lines,P,inf);
         const unk=inf.filter(i=>i&&i.unknown).length;
         const kind=r.conf.length?'conf':r.lines.length===A.lines.length&&r.lines.every((l,i)=>l===A.lines[i])?'keep':'auto';
-        MG.res.push({k:it.k,kind,fmt:A,lines:r.lines,org:r.org,conf:r.conf,st:r.st,
+        MG.res.push({k:it.k,kind,fmt:A,lines:r.lines,org:r.org,tag:r.tag,conf:r.conf,st:r.st,
           note:(kind==='conf'?`${r.conf.length} 個衝突 · `:'')+`用新版 ${r.st.take} 段、新增 ${r.st.add} 段、保留受保護 ${r.st.keep} 段`+(unk?` · ${unk} 行歷史太長未判定`:''),
           who:[...new Set(r.conf.flatMap(c=>c.infos.map(infText)))]});
       }else if(w&&!o){if(MG.cfg.add)MG.res.push({k:it.k,kind:'add',note:'新版新增的檔案'})}
@@ -1979,10 +1996,12 @@ $('#mgStop').onclick=()=>{MG.stop=true};
 function mgTable(){
   const el=$('#mgRes');if(!MG.res.length){el.innerHTML='';return}
   const order={conf:0,bin:1,auto:2,add:3,del:4,keep:5,keepdel:6};
-  el.innerHTML='<table><thead><tr><th>檔案</th><th>結果</th><th>說明</th><th></th></tr></thead><tbody>'+MG.res.map((r,i)=>[r,i]).sort((a,b)=>order[a[0].kind]-order[b[0].kind]||cmp(a[0].k,b[0].k)).map(([r,i])=>{
+  const NB='<span class="bdg new">新版</span>',OB='<span class="bdg old">舊版</span>';
+  const ACT={auto:NB+' ➜ '+OB,add:NB+' ➜ '+OB+' 新增',del:OB+' 刪除',keep:OB+' 不變',keepdel:OB+' 保留',conf:NB+' ⇄ '+OB+' 手動',bin:'<span class="bdg cf">需手動</span>',same:''};
+  el.innerHTML='<table><thead><tr><th>檔案</th><th>結果</th><th>動作</th><th>說明</th><th></th></tr></thead><tbody>'+MG.res.map((r,i)=>[r,i]).sort((a,b)=>order[a[0].kind]-order[b[0].kind]||cmp(a[0].k,b[0].k)).map(([r,i])=>{
     const [lbl,cls]=KIND[r.kind];
     const act=r.applied?'<span class="hint ok">已套用</span>':r.kind==='conf'?`<button class="btn pri" data-mopen="${i}">處理衝突</button>`:r.kind==='bin'?`<button class="btn" data-mtake="${i}">用新版</button>`:['auto','keep'].includes(r.kind)?`<button class="btn" data-mopen="${i}">檢視</button>`:'';
-    return`<tr><td class="p" title="${esc(r.k)}">${esc(r.k)}</td><td><span class="kd ${cls}">${lbl}</span></td><td>${esc(r.note||'')}${r.who?.length?`<div class="who">${r.who.slice(0,3).map(esc).join('<br>')}</div>`:''}</td><td>${act}</td></tr>`}).join('')+'</tbody></table>';
+    return`<tr><td class="p" title="${esc(r.k)}">${esc(r.k)}</td><td><span class="kd ${cls}">${lbl}</span></td><td style="white-space:nowrap">${ACT[r.kind]||''}</td><td>${esc(r.note||'')}${r.who?.length?`<div class="who">${r.who.slice(0,3).map(esc).join('<br>')}</div>`:''}</td><td>${act}</td></tr>`}).join('')+'</tbody></table>';
 }
 $('#mgRes').addEventListener('click',async e=>{
   const o=e.target.closest('[data-mopen]'),t=e.target.closest('[data-mtake]');
@@ -2021,10 +2040,14 @@ $('#mgApply').onclick=async()=>{
   mgTable();mgBkShow();
   if(cf){toast(`有 ${cf} 個檔案衝突，先停下來${AIS.auto&&aiKey()?'，請 AI 分析中':''}；處理完按 Ctrl+S 寫回`);$('#dlgMerge').close();openMergeTab(cfl[0])}
 };
+function mgMarkDir(){
+  for(const X of['L','R']){const b=$('#n'+X).parentElement,on=!!MG.old;b.classList.toggle('mg-old',on&&X===MG.old);b.classList.toggle('mg-new',on&&X!==MG.old);b.dataset.mg=X===MG.old?'舊版':'新版'}
+}
 /* ---------- conflict tab ---------- */
-function mgPick(t,c,lines,org,label){
+function mgPick(t,c,lines,org,label,tags){
   keepBlame=true;snap();keepBlame=false;
   S.R.lines.splice(c.start,c.len,...lines);S.R.blame?.splice(c.start,c.len,...org);
+  S.R.mtag?.splice(c.start,c.len,...(tags||lines.map(()=>'a')));
   const d=lines.length-c.len;for(const x of t.merge.conf)if(x!==c&&x.start>c.start)x.start+=d;
   c.len=lines.length;c.done=label;S.R.dirty=true;render(true);
 }
@@ -2036,15 +2059,16 @@ async function openMergeTab(r){
   t.mres=r;activate(t.id);
   await loadFile('L',it[kOf(Y)],'新版：'+r.k);
   await loadFile('R',it[kOf(X)],'合併結果（寫回舊版）：'+r.k,M[X].fh.get(r.k),{X,k:r.k});
-  S.R.lines=r.lines.slice();S.R.blame=r.org.slice();S.R.dirty=!r.applied&&r.kind!=='keep';S.R.mergeRes=r;
+  S.R.lines=r.lines.slice();S.R.blame=r.org.slice();S.R.mtag=(r.tag||r.lines.map(()=>null)).slice();S.R.dirty=!r.applied&&r.kind!=='keep';S.R.mergeRes=r;
   t.merge={conf:r.conf.map(c=>({...c}))};undo=[];
   busy();later();
   if(AIS.auto&&aiKey()&&t.merge.conf.length)setTimeout(()=>aiAll(t),60);
 }
 function mbarShow(){
-  const t=curTab(),bar=$('#mbar');if(!t||!t.merge||hexMode){bar.hidden=true;return}
+  const t=curTab(),bar=$('#mbar');for(const x of['L','R'])$('#p'+x).parentElement.classList.remove('mg-new','mg-old');if(!t||!t.merge||hexMode){bar.hidden=true;return}
   const C=t.merge.conf,left=C.filter(c=>!c.done).length;bar.hidden=false;
-  bar.innerHTML=`<div class="mbh"><b>智能合併</b><span>${C.length?left?`還有 <b>${left}</b> / ${C.length} 個衝突`:`${C.length} 個衝突都處理完了，按「儲存」寫回舊版`:'沒有衝突，按「儲存」寫回舊版'}</span><span class="hint">左：新版 · 右：合併結果。右側行號有底色的是受保護作者的行。</span></div>`+
+  $('#pL').parentElement.classList.add('mg-new');$('#pL').parentElement.dataset.mg='新版';$('#pR').parentElement.classList.add('mg-old');$('#pR').parentElement.dataset.mg='舊版 ← 合併結果';
+  bar.innerHTML=`<div class="mbh"><b>智能合併</b><span>${C.length?left?`還有 <b>${left}</b> / ${C.length} 個衝突`:`${C.length} 個衝突都處理完了，按「儲存」寫回舊版`:'沒有衝突，按「儲存」寫回舊版'}</span></div><div class="mbh"><span><span class="bdg new">新版</span> 左側 <b style="color:var(--mgN)">➜ 合併進 ➜</b> 右側 <span class="bdg old">舊版</span>（按 Ctrl+S 寫回舊版）</span><span class="lgd"><i style="background:var(--mgN)"></i>從新版帶進來</span><span class="lgd"><i style="background:var(--mgO)"></i>保留舊版（受保護）</span><span class="lgd"><i style="background:var(--mgC)"></i>衝突，還是舊版內容</span><span class="lgd"><i style="background:var(--mgA)"></i>AI 建議</span><span class="lgd">沒標色＝兩邊一樣</span></div>`+
     C.map((c,i)=>`<div class="mc${c.done?' done':''}"><span class="mn">#${i+1}</span><span class="mi">右側第 ${c.start+1}${c.len>1?'–'+(c.start+c.len):''} 行 · ${c.infos.map(x=>esc(infText(x))).join('<br>')}</span><span class="ma">${c.done?`<span class="hint ok">✓ ${c.done}</span><button class="btn" data-mgo="${i}">跳到</button>`:`<button class="btn" data-mgo="${i}">跳到</button><button class="btn" data-mc="${i}" data-how="new">用新版</button><button class="btn" data-mc="${i}" data-how="old">保留舊版</button><button class="btn" data-mc="${i}" data-how="no">新版＋舊版</button><button class="btn" data-mc="${i}" data-how="on">舊版＋新版</button><button class="btn" data-ai="${i}">AI 建議</button>`}</span><div class="mai" id="mai${i}" hidden></div></div>`).join('')+(left>1?'':'');
   C.forEach((c,i)=>{if(c.ai)mbarAI(t,i)});
 }
@@ -2059,7 +2083,8 @@ $('#mbar').addEventListener('click',e=>{
   if(b){
     const k=+b.dataset.mc,c=t.merge.conf[k],how=b.dataset.how;
     const pick={new:[c.newLines,c.newLines.map(()=>null)],old:[c.oldLines,c.oldOrg],no:[[...c.newLines,...c.oldLines],[...c.newLines.map(()=>null),...c.oldOrg]],on:[[...c.oldLines,...c.newLines],[...c.oldOrg,...c.newLines.map(()=>null)]]}[how];
-    mgPick(t,c,pick[0],pick[1],{new:'用新版',old:'保留舊版',no:'新版＋舊版',on:'舊版＋新版'}[how]);
+    const tN=c.newLines.map(()=>'n'),tO=c.oldOrg.map(x=>x?'p':null);
+    mgPick(t,c,pick[0],pick[1],{new:'用新版',old:'保留舊版',no:'新版＋舊版',on:'舊版＋新版'}[how],{new:tN,old:tO,no:[...tN,...tO],on:[...tO,...tN]}[how]);
   }
 });
 
