@@ -470,7 +470,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.6 · 2026-12-08';
+const VER='v4.7 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1782,7 +1782,7 @@ class GitRepo{
   async commit(sha){
     let c=this.commits.get(sha);if(c)return c;
     const t=new TextDecoder().decode((await this.obj(sha)).data),cut=t.indexOf('\n\n'),head=t.slice(0,cut<0?t.length:cut);
-    c={sha,tree:'',parents:[],author:{name:'',email:'',time:0},subject:(cut<0?'':t.slice(cut+2)).split('\n')[0]};
+    c={sha,tree:'',parents:[],author:{name:'',email:'',time:0},subject:(cut<0?'':t.slice(cut+2)).split('\n')[0],body:(cut<0?'':t.slice(cut+2)).split('\n').slice(1).join('\n').trim()};
     for(const l of head.split('\n')){
       if(l.startsWith('tree '))c.tree=l.slice(5);
       else if(l.startsWith('parent '))c.parents.push(l.slice(7));
@@ -2009,7 +2009,7 @@ $('#mgRun').onclick=async()=>{
         const P=inf.map(i=>isProt(i,RX)),r=smartMerge(A.lines,B.lines,P,inf);
         const unk=inf.filter(i=>i&&i.unknown).length;
         const kind=r.conf.length?'conf':r.lines.length===A.lines.length&&r.lines.every((l,i)=>l===A.lines[i])?'keep':'auto';
-        MG.res.push({k:it.k,kind,fmt:A,lines:r.lines,org:r.org,tag:r.tag,conf:r.conf,st:r.st,
+        MG.res.push({k:it.k,kind,fmt:A,repo:rf.repo,sub:rf.sub,lines:r.lines,org:r.org,tag:r.tag,conf:r.conf,st:r.st,
           note:(kind==='conf'?`${r.conf.length} 個衝突 · `:'')+`用新版 ${r.st.take} 段、新增 ${r.st.add} 段、保留受保護 ${r.st.keep} 段`+(unk?` · ${unk} 行歷史太長未判定`:''),
           who:[...new Set(r.conf.flatMap(c=>c.infos.map(infText)))]});
       }else if(w&&!o){if(MG.cfg.add)MG.res.push({k:it.k,kind:'add',note:'新版新增的檔案'})}
@@ -2295,17 +2295,50 @@ function md(t){
 const AI_SYS=`你是資深的嵌入式 / Linux / 韌體工程師，負責協助解決程式碼合併衝突。
 情境：「舊版」是公司的 git repo，裡面有公司同事（受保護作者）的客製修改；「新版」是要合進來的上游或供應商版本。
 受保護作者的修改是公司客製，除非新版已經包含同樣的效果，否則不能丟掉；新版的修正和新功能也要盡量帶進來。
+我會附上受保護作者的 commit 訊息（含內文）和那個 commit 對這個檔案的改動（diff），請用它們判斷客製的目的，以及是否跟檔案其他地方的修改有關聯。
 請用繁體中文、簡潔回答：
 1. 舊版（受保護作者）改了什麼、目的可能是什麼
 2. 新版改了什麼
 3. 建議怎麼合併、為什麼；如果有風險或需要人確認的地方要明講
 最後一定要給一個程式碼區塊，第一行寫 \`\`\`merged ，內容是「用來取代衝突區段」的最終程式碼（只要衝突區段本身，不要包含上下文、不要加行號、保留原本的縮排）。`;
-function aiPrompt(c,t){
-  const r=t.mres,k=r.k,L=S.R.lines,ctx=8,b=Math.max(0,c.start-ctx),e=Math.min(L.length,c.start+c.len+ctx);
+/* unified diff of one file, a few lines of context */
+function udiff(a,b,ctx=3,max=120){
+  const ops=diff(a,b),out=[];let i=0;
+  while(i<ops.length){
+    if(ops[i][0]===0){i++;continue}
+    let s=i;while(s>0&&i-s<ctx&&ops[s-1][0]===0)s--;
+    let e=i,eq=0;while(e<ops.length){if(ops[e][0]===0){if(++eq>ctx*2)break}else eq=0;e++}
+    e=Math.min(ops.length,e-Math.max(0,eq-ctx));
+    out.push('@@');
+    for(let k=s;k<e;k++){const [o,x,y]=ops[k];out.push((o===0?' ':o===1?'-':'+')+(o===2?b[y]:a[x]))}
+    i=e;if(out.length>max){out.length=max;out.push('…（後面省略）');break}
+  }
+  return out.join('\n');
+}
+/* full message + what that commit changed in this file */
+async function aiCommits(c,r){
+  const seen=new Set,parts=[];
+  for(const inf of c.infos){
+    if(inf.wt){parts.push('- 本機尚未 commit 的修改（沒有 commit 訊息）');continue}
+    const cm=inf.c;if(!cm||seen.has(cm.sha)||parts.length>=3)continue;seen.add(cm.sha);
+    let txt=`### commit ${cm.sha.slice(0,10)} · ${cm.author.name} <${cm.author.email}> · ${ymd(cm.author.time)}\n訊息：${cm.subject}${cm.body?'\n'+cm.body.slice(0,1500):''}`;
+    if(r.repo&&r.sub!=null){
+      try{
+        const nb=await r.repo.blobAt(cm.sha,r.sub),ob=cm.parents[0]?await r.repo.blobAt(cm.parents[0],r.sub):null;
+        const nl=nb?await r.repo.lines(nb):[],ol=ob?await r.repo.lines(ob):[];
+        const d=udiff(ol,nl);if(d)txt+=`\n這個 commit 在 ${r.sub} 的改動：\n\`\`\`diff\n${d}\n\`\`\``;
+      }catch(e){}
+    }
+    parts.push(txt);
+  }
+  return parts.join('\n\n');
+}
+async function aiPrompt(c,t){
+  const r=t.mres,k=r.k,L=S.R.lines.slice(),ctx=8,b=Math.max(0,c.start-ctx),e=Math.min(L.length,c.start+c.len+ctx);
   const num=(ls,s)=>ls.map((l,i)=>`${String(s+i+1).padStart(5)}| ${l}`).join('\n');
   return`檔案：${k}
-受保護作者的 commit：
-${c.infos.map(i=>'- '+infText(i)).join('\n')}
+受保護作者的 commit（從 .git 讀的）：
+${await aiCommits(c,r)}
 
 衝突前的上下文：
 \`\`\`
@@ -2333,10 +2366,11 @@ function aiCode(text){
 async function aiAsk(t,i){
   const c=t.merge.conf[i];if(!c||c.ai?.busy)return;
   if(!aiKey()){toast('請先在「智能合併」對話框的「AI 設定」填入 API Key');return}
-  const A=c.ai={busy:true,text:'',st:'送出中…',ctl:new AbortController,t0:Date.now()};mbarAI(t,i);
+  const A=c.ai={busy:true,text:'',st:'讀取 git 紀錄…',ctl:new AbortController,t0:Date.now()};mbarAI(t,i);
   try{
+    const P=await aiPrompt(c,t);A.st='送出中…';mbarAI(t,i);
     const r=await fetch(aiBase()+'/chat/completions',{method:'POST',signal:A.ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiKey()},
-      body:JSON.stringify({model:AIS.model,stream:true,temperature:0.2,messages:[{role:'system',content:AI_SYS},{role:'user',content:aiPrompt(c,t)}]})});
+      body:JSON.stringify({model:AIS.model,stream:true,temperature:0.2,messages:[{role:'system',content:AI_SYS},{role:'user',content:P}]})});
     if(!r.ok)throw new Error(r.status+' '+await r.text());
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',raf=0;
     for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
