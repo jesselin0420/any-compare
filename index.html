@@ -45,8 +45,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tabs .opt{margin-bottom:4px;display:flex;align-items:center;gap:5px;border:1px solid transparent;background:none;border-radius:3px;padding:3px 8px;cursor:pointer}
 .tabs .opt:hover{background:var(--hov);border-color:var(--rule)}
 .view{display:grid;min-height:0}
-#vText{grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
-#vText>.tb{grid-row:1}#vText>.fb{grid-row:2}#vText>.pb{grid-row:3}#vText>.main{grid-row:4}#vText>.det{grid-row:5}#vText>.sb{grid-row:6}
+#vText{grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto}
+#vText>.tb{grid-row:1}#vText>.fb{grid-row:2}#vText>.mb{grid-row:3}#vText>.pb{grid-row:4}#vText>.main{grid-row:5}#vText>.det{grid-row:6}#vText>.sb{grid-row:7}
 .fb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 8px;background:var(--chrome);border-bottom:1px solid var(--rule)}
 .fb input[type=text],.flt input{height:26px;border:1px solid var(--rule);background:var(--bg);padding:0 7px;border-radius:2px;width:clamp(180px,28vw,360px)}
 .fb input.bad{border-color:var(--dif)}
@@ -168,7 +168,6 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
-    <button class="tbtn" id="bAI" title="用公司內網的 AI 總結這兩個檔案的差異"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>AI 總結</button>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="fb" id="fbar" hidden>
@@ -182,6 +181,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <span id="fcnt"></span>
     <button class="ib" id="fClose" title="關閉 (Esc)" style="margin-left:auto"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
   </div>
+  <div class="mb" id="mbar" hidden></div>
   <div class="pb" id="pbT">
     <span></span>
     <div class="pbx"><input id="pL" readonly placeholder="開啟或拖放檔案到左半邊"><button class="ib" data-act="open" data-s="L" title="開啟檔案"><svg viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 1.5h8.5v9.5h-15z"/></svg></button><button class="ib" data-act="save" data-s="L" title="儲存（Shift+點擊：另存新檔）"><svg viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4zM7 3v4h6V3M7 17v-5h7v5"/></svg></button><button class="ib" data-act="copy" data-s="L" title="複製全文"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M4 13V4h9"/></svg></button></div>
@@ -273,7 +273,7 @@ tr.dir .tg.op::before{transform:rotate(90deg)}
     <button class="tbtn" id="bStop" title="暫停讀取與比對" disabled><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>停止</button>
     <span class="tsep"></span>
     <label class="flt" title="只顯示檔名符合的項目，可用 * 和 ?（含 / 時比對完整路徑）"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg><input id="dq" placeholder="篩選檔名，例如 *.c 或 wifi" spellcheck="false"></label>
-    <button class="tbtn" id="bDAI" title="用公司內網的 AI 總結資料夾比對結果（有選取時只總結選取的項目）"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>AI 總結</button>
+    <button class="tbtn" id="bMerge" title="把新版合併進舊版 repo，受保護作者 check in 的行不會被拿掉"><svg viewBox="0 0 20 20"><path d="M5 3v4a4 4 0 004 4h2a4 4 0 014 4v2M15 3v4a4 4 0 01-4 4M5 17v-2"/><path d="M13 15l2 2 2-2"/></svg>智能合併</button>
     <button class="tbtn" id="bDRules" title="比對方式與排除清單"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="note" id="fileNote" hidden><span>目前是用 <b>file://</b> 直接開啟，Chrome 會限制拖放讀取資料夾，大資料夾也比較慢。建議在 index.html 所在資料夾執行 <code>python -m http.server 8000</code>，再開 <b>http://localhost:8000</b>。也可以先用路徑列右邊的資料夾按鈕。</span><button class="btn" id="noteX">知道了</button></div>
@@ -317,15 +317,33 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .pre i{display:inline-block;width:10px;height:10px;margin-right:2px}
 .pre .btn{display:inline-flex;align-items:center;gap:2px}
 .hint{color:var(--mute);font-size:12px;margin:4px 0 0}
+.hint.ok,.ok{color:light-dark(#18794e,#6fd3a0)}.hint.err{color:var(--dif)}
 .aiwarn{background:light-dark(#fff1f0,#3a1d1d);border:1px solid var(--dif);padding:6px 10px;border-radius:3px;font-size:12px;line-height:1.6}
 .aiwarn code,.aiout code{font-family:var(--mono);background:var(--gut);padding:0 3px;border-radius:2px}
-.aiin{flex:1;max-width:460px;height:26px;border:1px solid var(--rule);background:var(--bg);padding:0 7px;border-radius:2px}
-#aiSet summary{cursor:pointer;margin:6px 0;color:var(--mute)}
-.aiout{min-height:220px;max-height:52vh;overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:3px;padding:8px 14px;margin-top:6px;line-height:1.65;font-size:14px}
-.aiout:empty::before{content:"按「開始總結」後，結果會顯示在這裡。";color:var(--mute)}
-.aiout h4{margin:12px 0 4px;font-size:15px}.aiout p{margin:4px 0}.aiout ul,.aiout ol{margin:4px 0;padding-left:22px}
-.aiout pre{background:var(--gut);padding:6px 8px;overflow:auto;font:12px/1.5 var(--mono)}
-#aiStatus.ok{color:light-dark(#18794e,#6fd3a0)}#aiStatus.err{color:var(--dif)}.warn{color:var(--dif)}
+.aiin{flex:1;max-width:460px;height:26px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 7px;border-radius:2px}
+#aiSet{margin:8px 0;border:1px solid var(--rule);padding:4px 10px;border-radius:3px}#aiSet summary{cursor:pointer;padding:3px 0}
+.mai{grid-column:1/-1;margin:2px 0 4px 2.5em;border:1px solid var(--rule);background:var(--bg);border-radius:3px;padding:4px 8px}
+.maih{display:flex;gap:10px;align-items:center}
+.mai .aiout{max-height:22vh;overflow:auto;line-height:1.6;font-size:13px}
+.aiout h4{margin:8px 0 2px;font-size:14px}.aiout p{margin:3px 0}.aiout ul,.aiout ol{margin:3px 0;padding-left:22px}
+.aiout pre{background:var(--gut);padding:6px 8px;overflow:auto;font:12px/1.5 var(--mono);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips .btn{height:24px;padding:0 8px;font-size:12px}
+#mgRes{max-height:38vh;overflow:auto;border:1px solid var(--rule);background:var(--bg);margin-top:6px}
+#mgRes:empty{display:none}
+#mgRes table{width:100%;border-collapse:collapse;font-size:12px}
+#mgRes th{position:sticky;top:0;background:var(--chrome);text-align:left;padding:4px 6px;border-bottom:1px solid var(--rule)}
+#mgRes td{padding:4px 6px;border-bottom:1px solid color-mix(in srgb,var(--rule) 50%,transparent);vertical-align:top}
+#mgRes td.p{max-width:340px;overflow-wrap:anywhere;font-family:var(--mono)}
+#mgRes .btn{height:24px;padding:0 8px;font-size:12px;white-space:nowrap}
+.kd{display:inline-block;padding:0 6px;border-radius:8px;white-space:nowrap;background:var(--gut)}
+.kd.ok{color:light-dark(#18794e,#6fd3a0)}.kd.err{color:var(--dif)}.kd.pz{color:var(--mute)}
+.who{color:var(--mute);font-family:var(--mono);font-size:11px;margin-top:2px}
+.mb{background:light-dark(#fff8e6,#2b2414);border-bottom:1px solid var(--rule);padding:4px 10px;max-height:30vh;overflow:auto;font-size:12px}
+.mbh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:2px}
+.mc{display:grid;grid-template-columns:2.5em minmax(0,1fr) auto;gap:8px;align-items:center;padding:3px 0;border-top:1px dashed var(--rule)}
+.mc.done{opacity:.65}.mc .mi{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}.mc .ma{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mc .btn{height:24px;padding:0 8px;font-size:12px}
+#grid td.n.pt{background:light-dark(#fde2b8,#5a3d10);color:light-dark(#7a4a00,#ffd08a)}
 .demo{font:var(--fs,13px)/1.5 var(--mono);border:1px solid var(--rule);margin:6px 0;background:var(--bg)}
 .demo div{padding:0 8px;white-space:pre}
 </style>
@@ -359,21 +377,34 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
   <p class="hint">Chrome 無法保留原本的修改時間，複製後的檔案時間會是現在；之後按「重新整理」時，快速模式可能會把它們判為不同，改用完整模式即可確認內容相同。</p></div>
   <footer><span></span><button class="btn pri" id="cpGo">複製</button></footer>
 </dialog>
-<dialog id="dlgAI" style="width:min(920px,96vw)">
-  <header><h2 id="aiTitle">AI 總結</h2><button class="btn" data-close>關閉</button></header>
+<dialog id="dlgMerge" style="width:min(980px,96vw)">
+  <header><h2>智能合併：把新版合進舊版 repo</h2><button class="btn" data-close>關閉</button></header>
   <div class="bd2">
-    <p class="hint" style="margin-top:10px">需要<b>連上公司內網</b>：比對內容會送到公司內部的 LLM 伺服器，不會送到外部網路。</p>
-    <p class="aiwarn" id="aiMixed" hidden></p>
-    <details id="aiSet"><summary>伺服器設定（API 位址 / Key / 模型）</summary>
+    <div class="row"><span><b>舊版</b>（git repo，要被更新，結果直接寫回這裡）</span><select id="mgOld"></select></div>
+    <div class="row"><span><b>新版</b>（要合進來的版本）</span><span id="mgNew"></span></div>
+    <p class="hint" id="mgGit"></p>
+    <h3>受保護的作者（他們 check in 的行不會被拿掉）</h3>
+    <div class="row col"><textarea id="mgPat" rows="3" spellcheck="false" placeholder="一行一個，可用 * 和 ?&#10;*@luxshare-ict.com&#10;Jesse Lin&#10;jesse.*@example.com"></textarea></div>
+    <div class="row"><span class="hint" style="margin:0">比對作者的名字和 email。不知道有哪些人？</span><button class="btn" id="mgAuthors">從 git log 列出作者</button></div>
+    <div id="mgAuth"></div>
+    <h3>規則</h3>
+    <div class="row"><label class="chk"><input type="checkbox" id="mgWT">舊版裡還沒 commit 的本機修改也算受保護</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="mgAdd">新版新增的檔案，加進舊版</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="mgDel">新版刪除的檔案，舊版也刪除（受保護作者改過的不刪）</label></div>
+    <div class="row"><span style="display:flex;gap:6px;align-items:center;flex:1">範圍 <select id="mgScope"></select><span id="mgPathW" hidden style="flex:1;display:flex"><input id="mgPath" class="aiin" list="mgPathList" spellcheck="false" placeholder="檔案或資料夾路徑，例如 arch/arm64/boot/dts/xxx.dts、drivers/net/wireless，或 *.dts" style="max-width:none"><datalist id="mgPathList"></datalist></span></span><span style="display:flex;gap:6px"><button class="btn" id="mgStop" hidden>停止</button><button class="btn" id="mgRun">分析（不會改檔案）</button><button class="btn pri" id="mgApply" disabled>套用合併</button></span></div>
+    <details id="aiSet"><summary><b>AI 衝突建議</b>（公司內網 LLM；有衝突時會先停下來，請 AI 分析並給建議，由你決定要不要採用）</summary>
+      <p class="aiwarn" id="aiMixed" hidden>這個頁面是 HTTPS，瀏覽器預設會擋它連 <code>http://</code> 的內網伺服器：請在 Chrome 網址列左邊 → <b>網站設定</b> → <b>不安全的內容</b> 改成 <b>允許</b>，或用 http://localhost 開啟。</p>
       <div class="row"><span>API 位址</span><input id="aiBase" class="aiin" spellcheck="false"></div>
       <div class="row"><span>API Key</span><input id="aiKey" class="aiin" type="password" placeholder="sk-..." spellcheck="false"></div>
-      <div class="row"><span>模型</span><span style="display:flex;gap:6px"><select id="aiModel"></select><button class="btn" id="aiLoad">讀取模型</button></span></div>
+      <div class="row"><span>模型</span><span style="display:flex;gap:6px"><select id="aiModel"></select><button class="btn" id="aiLoad">測試連線 / 讀取模型</button></span></div>
+      <div class="row"><label class="chk"><input type="checkbox" id="aiAuto">開啟衝突檔案時自動請 AI 分析</label><span class="hint" id="aiSt" style="margin:0"></span></div>
+      <p class="hint">只會送出衝突那一段的舊版、新版、前後各 8 行和 commit 資訊，不會送整個檔案或 repo。</p>
     </details>
-    <div class="row" id="aiDirOpts"><span>範圍 <select id="aiScope"></select></span><label class="chk"><input type="checkbox" id="aiDiffs" checked>附上文字檔的差異內容（最多 20 個檔案）</label></div>
-    <div class="row col"><textarea id="aiQ" rows="2" placeholder="補充說明（選填），例如：左邊是舊版、右邊是新版；請特別注意 device tree 和 defconfig 的改動" style="min-height:0;font-family:var(--ui)"></textarea></div>
-    <div id="aiOut" class="aiout"></div>
+    <p class="hint" id="mgSt">每一段差異：舊版沒有受保護的行 → 用新版；新版新增 → 加入；新版刪掉的受保護行 → 保留；受保護的行在新版也被改了 → 衝突，交給你手動處理。</p>
+    <div id="mgRes"></div>
+    <h3>恢復（合併前的備份存在這個瀏覽器的私有儲存區，不會放進 repo）</h3>
+    <div id="mgBk"></div>
   </div>
-  <footer><span id="aiStatus" class="hint" style="margin:0;align-self:center"></span><span style="display:flex;gap:6px"><button class="btn" id="aiCopy">複製</button><button class="btn" id="aiStop" hidden>停止</button><button class="btn pri" id="aiRun">開始總結</button></span></footer>
 </dialog>
 <dialog id="dlg">
   <header><h2>選項</h2><button class="btn" data-close>關閉</button></header>
@@ -413,7 +444,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v3.6 · 2026-12-07';
+const VER='v4.1 · 2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -547,13 +578,13 @@ function render(keepCur){
     let lt=r.l!=null?esc(a[r.l]):'',rt=r.r!=null?esc(b[r.r]):'';
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td><td class="n">${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}">${rt}</td></tr>`;
+    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null;return bi?`<td class="n pt" title="受保護：${esc(infText(bi))}">`:'<td class="n">'})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();$('#colSel').hidden=true;
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
-  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
+  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function status(){
@@ -599,7 +630,8 @@ function next(d){
   if(hexMode){hexNext(d);return}
   if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=hunkTr[k];return t&&t.offsetTop>top+20});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
 }
-const snap=()=>{undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
+let keepBlame=false;
+const snap=()=>{if(!keepBlame){S.L.blame=null;S.R.blame=null}undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
 function merge(h,to){
   if(hexMode)return;
   const k=hunks[h];if(!k)return;snap();
@@ -627,11 +659,12 @@ async function writeSide(sd,asNew){
   if(!s.handle&&s.dirKey){const m=M[s.dirKey.X];if(m.src?.kind==='h'&&await ensureWrite(m.src.ref)){try{const k=s.dirKey.k;s.handle=await(await dirH(m.src.ref,dirOf(k),true)).getFileHandle(k.slice(k.lastIndexOf('/')+1),{create:true});m.fh.set(k,s.handle)}catch(e){toast('無法建立檔案：'+e.message);return false}}}
   if(!s.handle)return save(sd);
   if(s.enc&&s.enc!=='utf-8'&&!s.encWarn){s.encWarn=true;toast(`原檔是 ${s.enc.toUpperCase()}，會改存成 UTF-8；確定的話請再按一次儲存`);return false}
+  if(s.mergeRes&&s.dirKey){if(!await mgEnsure())return false;await bkAdd(s.dirKey.k,M[s.dirKey.X].files.get(s.dirKey.k)||null)}
   if(!await ensureWrite(s.handle)){toast('沒有取得寫入權限，請在 Chrome 的提示中按「允許」');return false}
   try{
     const data=(s.bom?'\ufeff':'')+getText(sd),w=await s.handle.createWritable();await w.write(data);await w.close();
     const nfile=await s.handle.getFile();s.buf=await nfile.arrayBuffer();s.enc='utf-8';s.dirty=false;s.fname=nfile.name;
-    afterSave(sd,nfile);toast('已儲存 '+(s.dirKey?.k||s.fname));return true;
+    afterSave(sd,nfile);if(s.mergeRes){s.mergeRes.applied=true;mgTable()}toast('已儲存 '+(s.dirKey?.k||s.fname)+(s.mergeRes?'（原檔已備份，可在「智能合併」裡恢復）':''));return true;
   }catch(e){toast('儲存失敗：'+e.message);return false}
 }
 /* keep the folder compare in step with what was just written */
@@ -1628,99 +1661,457 @@ $('#bHex').onclick=()=>{
   if(editing)setEdit(false);render();
 };
 
-/* ---------- AI summary: company LAN LLM (OpenAI-compatible, e.g. New API) ---------- */
-const AI_KEY='anycompare.ai';
-const AIS={base:'http://192.168.31.65:3000/v1',key:'',model:'',models:['gpt-oss-20b','qwen3.8-27b']};
-try{Object.assign(AIS,JSON.parse(localStorage.getItem(AI_KEY))||{})}catch(e){}
-const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify({base:AIS.base,key:AIS.key,model:AIS.model,models:AIS.models}))}catch(e){}};
-let AIK='text',aiReader=null,aiStopped=false;
-const aiBase=()=>$('#aiBase').value.trim().replace(/\/+$/,'');
-function aiKeyClean(){const k=$('#aiKey').value.replace(/[\s　​-‍⁠﻿]/g,'');$('#aiKey').value=k;return k}
-function aiHeaders(){const k=aiKeyClean();if(/[^\x21-\x7E]/.test(k))throw new Error('KEYCHAR');return{'Content-Type':'application/json','Authorization':'Bearer '+k}}
-const aiMixed=()=>location.protocol==='https:'&&/^http:/i.test(aiBase());
-function aiCheckMixed(){
-  const w=$('#aiMixed');w.hidden=!aiMixed();
-  w.innerHTML='這個頁面是 HTTPS，瀏覽器預設會擋它連到 <code>http://</code> 的內網伺服器。請擇一處理：<br>① Chrome：點網址列左邊的圖示 → <b>網站設定</b> → 把 <b>不安全的內容</b> 改成 <b>允許</b>，再重新整理；若跳出「存取區域網路裝置」的詢問，請選允許。<br>② 在本機用 <code>python -m http.server</code> 開啟 index.html（http://localhost）。';
+/* ---------- git reader: reads .git directly (refs, loose objects, packs with deltas) and runs blame ---------- */
+const HEXS=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
+const toHex=(u,o=0,n=20)=>{let s='';for(let i=0;i<n;i++)s+=HEXS[u[o+i]];return s};
+const fromHex=h=>{const u=new Uint8Array(h.length/2);for(let i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);return u};
+async function inflate(u8){const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(u8).catch(()=>{});w.close().catch(()=>{});return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function fileAt(dir,path){const ps=path.split('/').filter(Boolean);let d=dir;for(let i=0;i<ps.length-1;i++)d=await d.getDirectoryHandle(ps[i]);return d.getFileHandle(ps[ps.length-1])}
+function applyDelta(src,d){
+  let i=0;const vint=()=>{let v=0,sh=0,c;do{c=d[i++];v+=(c&0x7f)*2**sh;sh+=7}while(c&0x80);return v};
+  vint();const out=new Uint8Array(vint());let o=0;
+  while(i<d.length){
+    const op=d[i++];
+    if(op&0x80){let off=0,size=0;if(op&1)off|=d[i++];if(op&2)off|=d[i++]<<8;if(op&4)off|=d[i++]<<16;if(op&8)off+=d[i++]*16777216;if(op&16)size|=d[i++];if(op&32)size|=d[i++]<<8;if(op&64)size|=d[i++]<<16;if(!size)size=0x10000;out.set(src.subarray(off,off+size),o);o+=size}
+    else if(op){out.set(d.subarray(i,i+op),o);o+=op;i+=op}
+    else throw new Error('bad delta');
+  }
+  return out;
 }
+const TYPES={1:'commit',2:'tree',3:'blob',4:'tag'};
+class GitRepo{
+  constructor(dir){this.g=dir;this.packs=[];this.objs=new Map;this.objBytes=0;this.trees=new Map;this.commits=new Map}
+  async text(path){try{return await(await(await fileAt(this.g,path)).getFile()).text()}catch(e){return null}}
+  async init(){
+    try{
+      const pd=await this.g.getDirectoryHandle('objects').then(o=>o.getDirectoryHandle('pack'));
+      for await(const [n,h] of pd.entries()){
+        if(!n.endsWith('.idx'))continue;
+        let ph;try{ph=await pd.getFileHandle(n.slice(0,-4)+'.pack')}catch(e){continue}
+        this.packs.push(this.parseIdx(new Uint8Array(await(await h.getFile()).arrayBuffer()),await ph.getFile()));
+      }
+    }catch(e){}
+    this.head=await this.resolveHead();
+    const sh=await this.text('shallow');this.shallow=new Set((sh||'').split('\n').map(x=>x.trim()).filter(Boolean));
+    return this;
+  }
+  async resolveRef(ref){const t=await this.text(ref);if(t&&/^[0-9a-f]{40}/.test(t.trim()))return t.trim().slice(0,40);const pr=await this.text('packed-refs');if(pr)for(const l of pr.split('\n')){const [sha,name]=l.trim().split(' ');if(name===ref)return sha}return null}
+  async resolveHead(){const h=((await this.text('HEAD'))||'').trim();this.headRef=h.startsWith('ref:')?h.slice(4).trim():'(detached)';return h.startsWith('ref:')?this.resolveRef(h.slice(4).trim()):(/^[0-9a-f]{40}$/.test(h)?h:null)}
+  parseIdx(u,file){
+    const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+    if(dv.getUint32(0)!==0xff744f63||dv.getUint32(4)!==2)throw new Error('只支援 pack index v2');
+    const fan=i=>dv.getUint32(8+i*4),N=fan(255),shaOff=8+1024,offOff=shaOff+N*20+N*4,bigOff=offOff+N*4;
+    const offs=new Float64Array(N);
+    for(let i=0;i<N;i++){const v=dv.getUint32(offOff+i*4);offs[i]=v&0x80000000?Number(dv.getBigUint64(bigOff+(v&0x7fffffff)*8)):v}
+    const sorted=Float64Array.from(offs).sort();
+    return{u,fan,N,shaOff,offs,sorted,file,size:file.size};
+  }
+  findInPack(p,b){
+    const b0=b[0];let lo=b0?p.fan(b0-1):0,hi=p.fan(b0)-1;const u=p.u;
+    while(lo<=hi){const md=(lo+hi)>>1,o=p.shaOff+md*20;let c=0;for(let k=0;k<20&&!c;k++)c=u[o+k]-b[k];if(!c)return md;if(c<0)lo=md+1;else hi=md-1}
+    return -1;
+  }
+  nextOff(p,off){const s=p.sorted;let lo=0,hi=s.length;while(lo<hi){const md=(lo+hi)>>1;if(s[md]<=off)lo=md+1;else hi=md}return lo<s.length?s[lo]:p.size-20}
+  remember(key,o){this.objs.set(key,o);this.objBytes+=o.data.length;if(this.objBytes>96e6||this.objs.size>20000){for(const [k,v] of this.objs){this.objs.delete(k);this.objBytes-=v.data.length;if(this.objBytes<48e6&&this.objs.size<10000)break}}return o}
+  async packObj(p,off){
+    const key=p.size+':'+off;const hit=this.objs.get(key);if(hit)return hit;
+    const hb=new Uint8Array(await p.file.slice(off,off+64).arrayBuffer());let i=0,c=hb[i++];const t=(c>>4)&7;
+    while(c&0x80)c=hb[i++];
+    let base=null,bsha=null;
+    if(t===6){c=hb[i++];let o=c&0x7f;while(c&0x80){c=hb[i++];o=(o+1)*128+(c&0x7f)}base=off-o}
+    else if(t===7){bsha=toHex(hb,i);i+=20}
+    const data=await inflate(new Uint8Array(await p.file.slice(off+i,this.nextOff(p,off)).arrayBuffer()));
+    if(t===6){const b=await this.packObj(p,base);return this.remember(key,{type:b.type,data:applyDelta(b.data,data)})}
+    if(t===7){const b=await this.obj(bsha);return this.remember(key,{type:b.type,data:applyDelta(b.data,data)})}
+    return this.remember(key,{type:TYPES[t],data});
+  }
+  async obj(sha){
+    const hit=this.objs.get(sha);if(hit)return hit;
+    const b=fromHex(sha);
+    for(const p of this.packs){const i=this.findInPack(p,b);if(i>=0){const o=await this.packObj(p,p.offs[i]);this.objs.set(sha,o);return o}}
+    let raw;try{raw=await inflate(new Uint8Array(await(await(await fileAt(this.g,`objects/${sha.slice(0,2)}/${sha.slice(2)}`)).getFile()).arrayBuffer()))}catch(e){throw new Error('找不到 git 物件 '+sha.slice(0,8))}
+    const z=raw.indexOf(0),hdr=new TextDecoder().decode(raw.subarray(0,z));
+    return this.remember(sha,{type:hdr.split(' ')[0],data:raw.subarray(z+1)});
+  }
+  async commit(sha){
+    let c=this.commits.get(sha);if(c)return c;
+    const t=new TextDecoder().decode((await this.obj(sha)).data),cut=t.indexOf('\n\n'),head=t.slice(0,cut<0?t.length:cut);
+    c={sha,tree:'',parents:[],author:{name:'',email:'',time:0},subject:(cut<0?'':t.slice(cut+2)).split('\n')[0]};
+    for(const l of head.split('\n')){
+      if(l.startsWith('tree '))c.tree=l.slice(5);
+      else if(l.startsWith('parent '))c.parents.push(l.slice(7));
+      else if(l.startsWith('author ')){const m=l.match(/^author (.*) <([^>]*)> (\d+)/);if(m)c.author={name:m[1],email:m[2],time:+m[3]}}
+    }
+    if(this.shallow.has(sha))c.parents=[];
+    this.commits.set(sha,c);if(this.commits.size>200000)this.commits.clear();
+    return c;
+  }
+  async tree(sha){
+    let t=this.trees.get(sha);if(t)return t;
+    const u=(await this.obj(sha)).data,td=new TextDecoder();t=new Map;let i=0;
+    while(i<u.length){const sp=u.indexOf(32,i),z=u.indexOf(0,sp);const mode=td.decode(u.subarray(i,sp)),name=td.decode(u.subarray(sp+1,z));t.set(name,{mode,sha:toHex(u,z+1)});i=z+21}
+    this.trees.set(sha,t);if(this.trees.size>30000)this.trees.clear();
+    return t;
+  }
+  async blobAt(csha,path){
+    let t=(await this.commit(csha)).tree;const ps=path.split('/');
+    for(let i=0;i<ps.length;i++){const e=(await this.tree(t)).get(ps[i]);if(!e)return null;if(i<ps.length-1&&!e.mode.startsWith('4'))return null;t=e.sha;if(i===ps.length-1&&e.mode.startsWith('4'))return null}
+    return t;
+  }
+  async lines(sha){const t=new TextDecoder().decode((await this.obj(sha)).data);const l=t.split(/\r\n|\r|\n/);if(l.length&&l[l.length-1]==='')l.pop();return l}
+  /* who last changed each line of the working-tree file: {c:commit} | {wt:true} (not committed) | {unknown:true} */
+  async blame(path,work,maxSteps=30000,prog){
+    const res=new Array(work.length).fill(null);
+    if(!this.head){res.fill({wt:true});return res}
+    let cur=this.head,csha=await this.blobAt(cur,path);
+    if(!csha){res.fill({wt:true});return res}
+    let clines=await this.lines(csha);
+    /* map working tree -> HEAD */
+    let pend=[];{const m=new Int32Array(work.length).fill(-1);for(const [o,i,j] of diff(clines,work))if(o===0)m[j]=i;work.forEach((_,j)=>{if(m[j]<0)res[j]={wt:true};else pend.push([j,m[j]])})}
+    let steps=0;
+    while(pend.length){
+      if(++steps>maxSteps){for(const [j] of pend)res[j]={unknown:true};break}
+      if(prog&&steps%200===0){prog(steps);await new Promise(r=>setTimeout(r,0))}
+      const c=await this.commit(cur);
+      if(!c.parents.length){for(const [j] of pend)res[j]={c};break}
+      let next=null,nsha=null;
+      for(const p of c.parents){const b=await this.blobAt(p,path);if(b===csha){next=p;nsha=b;break}}
+      if(next){cur=next;continue}
+      const p=c.parents[0],psha=await this.blobAt(p,path);
+      if(!psha){for(const [j] of pend)res[j]={c};break}
+      const plines=await this.lines(psha),m=new Int32Array(clines.length).fill(-1);
+      for(const [o,i,j] of diff(plines,clines))if(o===0)m[j]=i;
+      const np=[];for(const [j,k] of pend){if(m[k]<0)res[j]={c};else np.push([j,m[k]])}
+      pend=np;cur=p;csha=psha;clines=plines;
+    }
+    return res;
+  }
+}
+/* ---------- smart merge: bring the NEW version into the OLD repo, never removing lines by protected authors ---------- */
+const MG={old:null,res:[],repo:null,repoKey:null,session:null,stop:false,running:false,
+  cfg:{pats:'*@luxshare-ict.com',wt:true,add:true,del:false}};
+try{Object.assign(MG.cfg,JSON.parse(localStorage.getItem('anycompare.merge')||'{}'))}catch(e){}
+const mgSave=()=>{try{localStorage.setItem('anycompare.merge',JSON.stringify(MG.cfg))}catch(e){}};
+const sideName=X=>X==='L'?'左':'右';
+const oth=X=>X==='L'?'R':'L';
+const kOf=X=>X==='L'?'l':'r';
+const globRe=p=>new RegExp('^'+p.trim().replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+function patList(){return MG.cfg.pats.split(/\n|,/).map(x=>x.trim()).filter(Boolean).map(globRe)}
+function isProt(inf,RX){
+  if(!inf)return false;if(inf.wt)return MG.cfg.wt;if(!inf.c)return false;
+  const a=inf.c.author,full=`${a.name} <${a.email}>`;return RX.some(r=>r.test(a.email)||r.test(a.name)||r.test(full));
+}
+const ymd=t=>{const d=new Date(t*1000);return`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`};
+const infText=i=>!i?'':i.wt?'本機尚未 commit 的修改':i.c?`${i.c.sha.slice(0,10)} · ${i.c.author.name} <${i.c.author.email}> · ${ymd(i.c.author.time)} · ${i.c.subject}`:'（歷史太長，未判定）';
+const infKey=i=>i.wt?'wt':i.c?i.c.sha:'?';
+async function openRepo(X){
+  const m=M[X];
+  if(!m.loaded)throw new Error(`${sideName(X)}側還沒有開啟資料夾`);
+  if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')throw new Error(`${sideName(X)}側不是用拖放或資料夾按鈕開啟的單一資料夾，讀不到 .git；請把 repo 根目錄拖進來`);
+  const key=m.src.ref;if(MG.repo&&MG.repoKey===key)return MG.repo;
+  let g;try{g=await m.src.ref.getDirectoryHandle('.git')}catch(e){
+    try{await m.src.ref.getFileHandle('.git');throw new Error('這個資料夾的 .git 是檔案（git worktree 或 submodule），目前不支援；請拖放主 repo')}catch(e2){if(e2.message.includes('worktree'))throw e2}
+    throw new Error(`${sideName(X)}側（${m.name}）找不到 .git，請拖放 repo 的根目錄`);
+  }
+  const r=await new GitRepo(g).init();if(!r.head)throw new Error('讀不到 HEAD（repo 可能是空的）');
+  MG.repo=r;MG.repoKey=key;return r;
+}
+async function hasGit(X){const m=M[X];if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')return false;try{await m.src.ref.getDirectoryHandle('.git');return true}catch(e){return false}}
+/* the merge itself: diff OLD↔NEW, take NEW except where OLD lines are protected */
+function smartMerge(O,N,P,INF){
+  const out=[],org=[],conf=[],st={take:0,add:0,keep:0};let dl=[],il=[];
+  const flush=()=>{
+    if(!dl.length&&!il.length)return;
+    const pi=dl.filter(i=>P[i]);
+    if(!dl.length){for(const j of il){out.push(N[j]);org.push(null)}st.add++}
+    else if(!pi.length){for(const j of il){out.push(N[j]);org.push(null)}st.take++}
+    else if(!il.length){for(const i of pi){out.push(O[i]);org.push(INF[i])}st.keep++}
+    else{
+      const start=out.length,infos=[],seen=new Set;for(const i of pi){const k=infKey(INF[i]);if(!seen.has(k)){seen.add(k);infos.push(INF[i])}}
+      for(const i of dl){out.push(O[i]);org.push(P[i]?INF[i]:null)}
+      conf.push({start,len:dl.length,oldLines:dl.map(i=>O[i]),oldOrg:dl.map(i=>P[i]?INF[i]:null),newLines:il.map(j=>N[j]),infos,done:null});
+    }
+    dl=[];il=[];
+  };
+  for(const [o,i,j] of diff(O,N)){if(o===0){flush();out.push(O[i]);org.push(P[i]?INF[i]:null)}else if(o===1)dl.push(i);else il.push(j)}
+  flush();return{lines:out,org,conf,st};
+}
+const TDF=new TextDecoder('utf-8',{fatal:true});
+async function readTextFile(f){
+  const b=new Uint8Array(await f.arrayBuffer());if(b.subarray(0,8000).includes(0))return null;
+  let t;try{t=TDF.decode(b)}catch(e){return null}
+  const bom=t.charCodeAt(0)===0xfeff;if(bom)t=t.slice(1);
+  const eol=/\r\n/.test(t)?'\r\n':'\n',fin=/[\r\n]$/.test(t),ls=t.split(/\r\n|\r|\n/);if(fin)ls.pop();
+  return{lines:ls,eol,fin,bom};
+}
+const joinText=(ls,fmt0)=>(fmt0.bom?'﻿':'')+ls.join(fmt0.eol)+(fmt0.fin&&ls.length?fmt0.eol:'');
+/* ---------- backups in the browser's private storage (not in your repo) ---------- */
+async function bkRoot(){return(await navigator.storage.getDirectory()).getDirectoryHandle('anycompare-backup',{create:true})}
+async function bkStart(rootName){
+  const d=await bkRoot(),id=new Date().toISOString().replace(/[:.]/g,'-'),sd=await d.getDirectoryHandle(id,{create:true});
+  MG.session={id,root:rootName,created:Date.now(),files:[],dir:sd,seen:new Set};await bkSave();return MG.session;
+}
+async function bkSave(){const s=MG.session,fh=await s.dir.getFileHandle('manifest.json',{create:true}),w=await fh.createWritable();await w.write(JSON.stringify({id:s.id,root:s.root,created:s.created,files:s.files}));await w.close()}
+async function bkAdd(path,file){
+  const s=MG.session;if(!s||s.seen.has(path))return;
+  const idx=s.files.length;if(file){const fh=await s.dir.getFileHandle('f'+idx,{create:true}),w=await fh.createWritable();await w.write(file);await w.close()}
+  s.files.push({path,existed:!!file,idx});s.seen.add(path);await bkSave();
+}
+async function bkList(){
+  const d=await bkRoot(),out=[];
+  for await(const [n,h] of d.entries()){if(h.kind!=='directory')continue;try{const m=JSON.parse(await(await(await h.getFileHandle('manifest.json')).getFile()).text());m.h=h;out.push(m)}catch(e){}}
+  return out.sort((a,b)=>b.created-a.created);
+}
+async function bkRestore(man){
+  const X=MG.old||'L',m=M[X];
+  if(!m.loaded||m.src?.kind!=='h'){toast('請先開啟要恢復的 repo 資料夾');return}
+  if(m.name!==man.root&&!mgConfirm(`備份是「${man.root}」的，目前${sideName(X)}側是「${m.name}」，確定要恢復到這裡嗎？`))return;
+  const root=m.src.ref;if(!await ensureWrite(root)){toast('沒有取得寫入權限');return}
+  let n=0,err=0;
+  for(const f of man.files.slice().reverse()){
+    try{
+      const ps=f.path.split('/'),name=ps.pop(),dir=await dirH(root,ps.join('/'),true);
+      if(f.existed){const src=await(await man.h.getFileHandle('f'+f.idx)).getFile(),fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(src);await w.close()}
+      else{try{await dir.removeEntry(name)}catch(e){}}
+      n++;
+    }catch(e){err++;console.warn('restore',f.path,e)}
+  }
+  toast(`已恢復 ${nf(n)} 個檔案${err?`，${err} 個失敗`:''}，重新讀取中…`);rescan(X);mgBkShow();
+}
+let mgConfirmArm=0;function mgConfirm(msg){if(Date.now()-mgConfirmArm<5000){mgConfirmArm=0;return true}mgConfirmArm=Date.now();toast(msg+'（再按一次確認）');return false}
+async function mgBkShow(){
+  const el=$('#mgBk');
+  try{
+    const L=await bkList();
+    el.innerHTML=L.length?L.slice(0,20).map((m,i)=>`<div class="row"><span>${esc(new Date(m.created).toLocaleString('zh-TW',{hour12:false}))} · ${esc(m.root)} · ${nf(m.files.length)} 個檔案</span><span style="display:flex;gap:6px"><button class="btn" data-bk="${i}">恢復</button><button class="btn" data-bkdel="${i}">刪除備份</button></span></div>`).join(''):'<p class="hint">還沒有合併過，沒有備份。</p>';
+    el.onclick=async e=>{const b=e.target.closest('[data-bk],[data-bkdel]');if(!b)return;const m=L[+(b.dataset.bk??b.dataset.bkdel)];
+      if(b.dataset.bk!=null){if(mgConfirm(`要把 ${m.files.length} 個檔案恢復成合併前的樣子嗎？`))bkRestore(m)}
+      else if(mgConfirm('刪除這份備份？')){await(await bkRoot()).removeEntry(m.h.name,{recursive:true});mgBkShow()}};
+  }catch(e){el.innerHTML='<p class="hint">這個瀏覽器環境不能使用私有儲存區，無法備份；請用 http://localhost 或 GitHub Pages 開啟。</p>'}
+}
+/* ---------- dialog ---------- */
+const KIND={auto:['自動合併','ok'],keep:['保留舊版','pz'],conf:['有衝突','err'],add:['新增','ok'],del:['刪除','ok'],keepdel:['保留（受保護）','pz'],bin:['需手動（二進位）','err'],same:['相同','pz']};
+async function mgOpen(){
+  const dlg=$('#dlgMerge');
+  if(!M.L.loaded||!M.R.loaded){toast('請先在左右兩側各開啟一個資料夾');return}
+  if(!MG.old){const gl=await hasGit('L'),gr=await hasGit('R');MG.old=gl&&!gr?'L':gr&&!gl?'R':gl?'L':'R'}
+  $('#mgPat').value=MG.cfg.pats;$('#mgWT').checked=MG.cfg.wt;$('#mgAdd').checked=MG.cfg.add;$('#mgDel').checked=MG.cfg.del;
+  $('#mgScope').innerHTML=`<option value="all">全部檔案</option>${DS.selSet.size?`<option value="sel">選取的 ${DS.selSet.size} 個項目</option>`:''}<option value="path">指定檔案 / 資料夾…</option>`;
+  $('#mgScope').value=DS.selSet.size?'sel':MG.cfg.scope==='path'&&MG.cfg.path?'path':'all';$('#mgPath').value=MG.cfg.path||'';$('#mgPathW').hidden=$('#mgScope').value!=='path';aiFill();
+  mgSides();dlg.showModal();mgRepoInfo();mgBkShow();
+}
+function mgSides(){
+  $('#mgOld').innerHTML=['L','R'].map(X=>`<option value="${X}">${sideName(X)}側：${esc(M[X].name||'—')}</option>`).join('');$('#mgOld').value=MG.old;
+  $('#mgNew').textContent=`${sideName(oth(MG.old))}側：${M[oth(MG.old)].name||'—'}`;
+}
+async function mgRepoInfo(){
+  const el=$('#mgGit');el.className='hint';el.textContent='讀取 .git…';
+  try{const r=await openRepo(MG.old),c=await r.commit(r.head);el.className='hint ok';el.textContent=`✓ git repo：${r.headRef.replace('refs/heads/','')} · HEAD ${r.head.slice(0,10)} ${c.subject}（${r.packs.length} 個 pack）`}
+  catch(e){el.className='hint err';el.textContent=e.message}
+}
+$('#mgOld').onchange=e=>{MG.old=e.target.value;MG.res=[];mgSides();mgRepoInfo();mgTable()};
+$('#mgPat').oninput=e=>{MG.cfg.pats=e.target.value;mgSave()};
+for(const [id,k] of[['mgWT','wt'],['mgAdd','add'],['mgDel','del']])$('#'+id).onchange=e=>{MG.cfg[k]=e.target.checked;mgSave()};
+$('#bMerge').onclick=mgOpen;
+/* authors from git log, to pick who is protected */
+$('#mgAuthors').onclick=async()=>{
+  const el=$('#mgAuth');el.innerHTML='<p class="hint">讀取 git log…</p>';
+  try{
+    const r=await openRepo(MG.old),cnt=new Map;let c=r.head,n=0;
+    while(c&&n<3000){const o=await r.commit(c);const k=`${o.author.name} <${o.author.email}>`;cnt.set(k,(cnt.get(k)||0)+1);c=o.parents[0];n++;if(n%300===0)await sleep0()}
+    const top=[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,40),doms=new Map;
+    for(const [k,v] of cnt){const d=k.match(/@([^>]+)>/)?.[1];if(d)doms.set(d,(doms.get(d)||0)+v)}
+    el.innerHTML=`<p class="hint">最近 ${nf(n)} 個 commit 的作者（點一下加入保護名單）：</p><div class="chips">`+[...doms].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([d,v])=>`<button class="btn" data-addp="*@${esc(d)}">*@${esc(d)}（${v}）</button>`).join('')+'</div><div class="chips">'+top.map(([k,v])=>`<button class="btn" data-addp="${esc(k.match(/<([^>]+)>/)?.[1]||k)}" title="${esc(k)}">${esc(k)}（${v}）</button>`).join('')+'</div>';
+    el.onclick=e=>{const b=e.target.closest('[data-addp]');if(!b)return;const p=b.dataset.addp,cur=$('#mgPat').value.split('\n').map(x=>x.trim());if(!cur.includes(p)){$('#mgPat').value=($('#mgPat').value.trim()?$('#mgPat').value.trim()+'\n':'')+p;MG.cfg.pats=$('#mgPat').value;mgSave()}b.disabled=true};
+  }catch(e){el.innerHTML=`<p class="hint err">${esc(e.message)}</p>`}
+};
+/* ---------- analysis (writes nothing) ---------- */
+$('#mgRun').onclick=async()=>{
+  if(MG.running)return;const X=MG.old,Y=oth(X),kx=kOf(X),ky=kOf(Y);
+  let repo;try{repo=await openRepo(X)}catch(e){toast(e.message);return}
+  const RX=patList();if(!RX.length&&!MG.cfg.wt){toast('保護名單是空的：所有差異都會直接用新版');}
+  const sc=$('#mgScope').value;MG.cfg.scope=sc;MG.cfg.path=$('#mgPath').value;mgSave();
+  if(sc==='path'){if(!normP(MG.cfg.path)){toast('請輸入要合併的檔案或資料夾路徑');$('#mgPath').focus();return}await mgDirect(MG.cfg.path)}
+  const inS=scopeTest(sc==='path'?MG.cfg.path:''),items=sc==='sel'?selectedItems():[...IT.values()].filter(it=>inS(it.k));
+  if(!items.length){toast(sc==='path'?'找不到這個路徑：請確認路徑正確，或先在樹狀圖展開那個資料夾讓它讀進來':'範圍內沒有檔案');return}
+  const todo=items.filter(it=>(it[kx]&&it[ky])||(it[ky]&&!it[kx])||(it[kx]&&!it[ky]&&MG.cfg.del));
+  const pendScan=['L','R'].some(Z=>M[Z].loaded&&!M[Z].done);
+  MG.res=[];MG.stop=false;MG.running=true;$('#mgApply').disabled=true;$('#mgStop').hidden=false;const t0=performance.now();
+  try{
+    for(let n=0;n<todo.length&&!MG.stop;n++){
+      const it=todo[n],o=it[kx],w=it[ky];
+      if(n%5===0){$('#mgSt').textContent=`分析 ${nf(n)} / ${nf(todo.length)}：${it.k}`;await sleep0()}
+      if(o&&w){
+        if(o.size===w.size&&await same(o,w))continue;
+        const [A,B]=await Promise.all([readTextFile(o),readTextFile(w)]);
+        if(!A||!B){MG.res.push({k:it.k,kind:'bin',note:'二進位或非 UTF-8 檔案，無法逐行合併'});continue}
+        const inf=await repo.blame(it.k,A.lines,30000,s=>{$('#mgSt').textContent=`分析 ${nf(n)} / ${nf(todo.length)}：${it.k}（blame 第 ${nf(s)} 個 commit）`});
+        const P=inf.map(i=>isProt(i,RX)),r=smartMerge(A.lines,B.lines,P,inf);
+        const unk=inf.filter(i=>i&&i.unknown).length;
+        const kind=r.conf.length?'conf':r.lines.length===A.lines.length&&r.lines.every((l,i)=>l===A.lines[i])?'keep':'auto';
+        MG.res.push({k:it.k,kind,fmt:A,lines:r.lines,org:r.org,conf:r.conf,st:r.st,
+          note:(kind==='conf'?`${r.conf.length} 個衝突 · `:'')+`用新版 ${r.st.take} 段、新增 ${r.st.add} 段、保留受保護 ${r.st.keep} 段`+(unk?` · ${unk} 行歷史太長未判定`:''),
+          who:[...new Set(r.conf.flatMap(c=>c.infos.map(infText)))]});
+      }else if(w&&!o){if(MG.cfg.add)MG.res.push({k:it.k,kind:'add',note:'新版新增的檔案'})}
+      else if(o&&!w){
+        const A=await readTextFile(o);let pr=false,who=[];
+        if(A){const inf=await repo.blame(it.k,A.lines);const ps=inf.filter(i=>isProt(i,RX));pr=ps.length>0;who=[...new Set(ps.map(infText))].slice(0,3)}
+        MG.res.push({k:it.k,kind:pr?'keepdel':'del',note:pr?'新版已刪除，但有受保護作者的修改，保留':'新版已刪除這個檔案',who});
+      }
+    }
+  }catch(e){toast('分析失敗：'+e.message);console.error(e)}
+  MG.running=false;$('#mgStop').hidden=true;
+  const c=k=>MG.res.filter(r=>r.kind===k).length;
+  $('#mgSt').textContent=`${MG.stop?'已停止 · ':''}分析完成（${((performance.now()-t0)/1000).toFixed(1)} 秒）：自動合併 ${c('auto')}、新增 ${c('add')}、刪除 ${c('del')}、衝突 ${c('conf')}、需手動 ${c('bin')}、保留 ${c('keep')+c('keepdel')}${pendScan?' · ⚠ 資料夾還沒讀完，結果不完整':''}`;
+  $('#mgApply').disabled=!MG.res.some(r=>['auto','add','del','conf'].includes(r.kind)&&!r.applied);
+  mgTable();
+};
+$('#mgStop').onclick=()=>{MG.stop=true};
+function mgTable(){
+  const el=$('#mgRes');if(!MG.res.length){el.innerHTML='';return}
+  const order={conf:0,bin:1,auto:2,add:3,del:4,keep:5,keepdel:6};
+  el.innerHTML='<table><thead><tr><th>檔案</th><th>結果</th><th>說明</th><th></th></tr></thead><tbody>'+MG.res.map((r,i)=>[r,i]).sort((a,b)=>order[a[0].kind]-order[b[0].kind]||cmp(a[0].k,b[0].k)).map(([r,i])=>{
+    const [lbl,cls]=KIND[r.kind];
+    const act=r.applied?'<span class="hint ok">已套用</span>':r.kind==='conf'?`<button class="btn pri" data-mopen="${i}">處理衝突</button>`:r.kind==='bin'?`<button class="btn" data-mtake="${i}">用新版</button>`:['auto','keep'].includes(r.kind)?`<button class="btn" data-mopen="${i}">檢視</button>`:'';
+    return`<tr><td class="p" title="${esc(r.k)}">${esc(r.k)}</td><td><span class="kd ${cls}">${lbl}</span></td><td>${esc(r.note||'')}${r.who?.length?`<div class="who">${r.who.slice(0,3).map(esc).join('<br>')}</div>`:''}</td><td>${act}</td></tr>`}).join('')+'</tbody></table>';
+}
+$('#mgRes').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-mopen]'),t=e.target.closest('[data-mtake]');
+  if(o){const r=MG.res[+o.dataset.mopen];$('#dlgMerge').close();openMergeTab(r)}
+  if(t){const r=MG.res[+t.dataset.mtake];if(await mgWriteOne(r,'take'))mgTable()}
+});
+/* ---------- apply: back up, then write ---------- */
+async function mgEnsure(){
+  const X=MG.old,root=M[X].src.ref;if(!await ensureWrite(root)){toast('沒有取得寫入權限，請在 Chrome 的提示中按「允許」');return null}
+  if(!MG.session||MG.session.root!==M[X].name)await bkStart(M[X].name);return root;
+}
+async function writeAt(root,k,data){const ps=k.split('/'),name=ps.pop(),dir=await dirH(root,ps.join('/'),true),fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(data);await w.close();return fh}
+async function mgWriteOne(r,how){
+  const X=MG.old,Y=oth(X),it=IT.get(r.k);if(!it)return false;
+  const root=await mgEnsure();if(!root)return false;
+  const o=it[kOf(X)],w=it[kOf(Y)];
+  try{
+    await bkAdd(r.k,o||null);
+    if(r.kind==='del'){const ps=r.k.split('/'),name=ps.pop();await(await dirH(root,ps.join('/'),false)).removeEntry(name);M[X].files.delete(r.k);M[X].fh.delete(r.k);it[kOf(X)]=null;it.s='scan';upd(it)}
+    else{
+      const data=how==='take'||r.kind==='add'?w:joinText(r.lines,r.fmt);
+      const fh=await writeAt(root,r.k,data),nf_=await fh.getFile();M[X].fh.set(r.k,fh);
+      let p=dirOf(r.k);while(p&&!M[X].dirs.has(p)){M[X].dirs.add(p);M[X].scanned.add(p);ensureDir(p);p=dirOf(p)}
+      if(!M[X].files.has(r.k))M[X].count++;it.s='scan';addFile(X,r.k,nf_);
+    }
+    r.applied=true;req();return true;
+  }catch(e){toast(`寫入 ${r.k} 失敗：${e.message}`);console.error(e);return false}
+}
+$('#mgApply').onclick=async()=>{
+  const list=MG.res.filter(r=>['auto','add','del'].includes(r.kind)&&!r.applied);
+  if(list.length&&!await mgEnsure())return;
+  let n=0;$('#mgApply').disabled=true;
+  for(const r of list){if(await mgWriteOne(r))n++;if(n%10===0){$('#mgSt').textContent=`寫入 ${n} / ${list.length}`;await sleep0()}}
+  const cfl=MG.res.filter(r=>r.kind==='conf'&&!r.applied),cf=cfl.length;
+  $('#mgSt').textContent=`已套用 ${n} 個檔案（備份在瀏覽器私有儲存區，可以按下方「恢復」還原）${cf?` · 停在 ${cf} 個衝突檔案，衝突的檔案還沒寫入`:''}`;
+  mgTable();mgBkShow();
+  if(cf){toast(`有 ${cf} 個檔案衝突，先停下來${AIS.auto&&aiKey()?'，請 AI 分析中':''}；處理完按 Ctrl+S 寫回`);$('#dlgMerge').close();openMergeTab(cfl[0])}
+};
+/* ---------- conflict tab ---------- */
+function mgPick(t,c,lines,org,label){
+  keepBlame=true;snap();keepBlame=false;
+  S.R.lines.splice(c.start,c.len,...lines);S.R.blame?.splice(c.start,c.len,...org);
+  const d=lines.length-c.len;for(const x of t.merge.conf)if(x!==c&&x.start>c.start)x.start+=d;
+  c.len=lines.length;c.done=label;S.R.dirty=true;render(true);
+}
+async function openMergeTab(r){
+  const X=MG.old,Y=oth(X),it=IT.get(r.k);if(!it)return;
+  const key='merge:'+r.k;let t=TABS.find(x=>x.key===key);
+  if(t&&t.mres===r){activate(t.id);return}
+  if(!t){t=newTab('合併 '+r.k.slice(r.k.lastIndexOf('/')+1),key);t.tip='智能合併：'+r.k}
+  t.mres=r;activate(t.id);
+  await loadFile('L',it[kOf(Y)],'新版：'+r.k);
+  await loadFile('R',it[kOf(X)],'合併結果（寫回舊版）：'+r.k,M[X].fh.get(r.k),{X,k:r.k});
+  S.R.lines=r.lines.slice();S.R.blame=r.org.slice();S.R.dirty=!r.applied&&r.kind!=='keep';S.R.mergeRes=r;
+  t.merge={conf:r.conf.map(c=>({...c}))};undo=[];
+  busy();later();
+  if(AIS.auto&&aiKey()&&t.merge.conf.length)setTimeout(()=>aiAll(t),60);
+}
+function mbarShow(){
+  const t=curTab(),bar=$('#mbar');if(!t||!t.merge||hexMode){bar.hidden=true;return}
+  const C=t.merge.conf,left=C.filter(c=>!c.done).length;bar.hidden=false;
+  bar.innerHTML=`<div class="mbh"><b>智能合併</b><span>${C.length?left?`還有 <b>${left}</b> / ${C.length} 個衝突`:`${C.length} 個衝突都處理完了，按「儲存」寫回舊版`:'沒有衝突，按「儲存」寫回舊版'}</span><span class="hint">左：新版 · 右：合併結果。右側行號有底色的是受保護作者的行。</span></div>`+
+    C.map((c,i)=>`<div class="mc${c.done?' done':''}"><span class="mn">#${i+1}</span><span class="mi">右側第 ${c.start+1}${c.len>1?'–'+(c.start+c.len):''} 行 · ${c.infos.map(x=>esc(infText(x))).join('<br>')}</span><span class="ma">${c.done?`<span class="hint ok">✓ ${c.done}</span><button class="btn" data-mgo="${i}">跳到</button>`:`<button class="btn" data-mgo="${i}">跳到</button><button class="btn" data-mc="${i}" data-how="new">用新版</button><button class="btn" data-mc="${i}" data-how="old">保留舊版</button><button class="btn" data-mc="${i}" data-how="no">新版＋舊版</button><button class="btn" data-mc="${i}" data-how="on">舊版＋新版</button><button class="btn" data-ai="${i}">AI 建議</button>`}</span><div class="mai" id="mai${i}" hidden></div></div>`).join('')+(left>1?'':'');
+  C.forEach((c,i)=>{if(c.ai)mbarAI(t,i)});
+}
+$('#mbar').addEventListener('click',e=>{
+  const t=curTab();if(!t?.merge)return;
+  const g=e.target.closest('[data-mgo]'),b=e.target.closest('[data-mc]');
+  if(g){const c=t.merge.conf[+g.dataset.mgo],i=rows.findIndex(r=>r.r===c.start);const tr=$(`#grid tr[data-i="${i}"]`);if(tr){selI=i;mark();const sc=$('#sc');sc.scrollTop=tr.offsetTop-sc.clientHeight/3}}
+  const ai=e.target.closest('[data-ai]'),as=e.target.closest('[data-aistop]'),au=e.target.closest('[data-aiuse]');
+  if(ai){const i=+ai.dataset.ai;t.merge.conf[i].ai=null;aiAsk(t,i)}
+  if(as)t.merge.conf[+as.dataset.aistop].ai?.ctl.abort();
+  if(au){const c=t.merge.conf[+au.dataset.aiuse],ls=c.ai.lines,om=new Map;c.oldLines.forEach((l,i)=>{if(c.oldOrg[i])om.set(l,c.oldOrg[i])});mgPick(t,c,ls,ls.map(l=>om.get(l)||null),'AI 建議')}
+  if(b){
+    const k=+b.dataset.mc,c=t.merge.conf[k],how=b.dataset.how;
+    const pick={new:[c.newLines,c.newLines.map(()=>null)],old:[c.oldLines,c.oldOrg],no:[[...c.newLines,...c.oldLines],[...c.newLines.map(()=>null),...c.oldOrg]],on:[[...c.oldLines,...c.newLines],[...c.oldOrg,...c.newLines.map(()=>null)]]}[how];
+    mgPick(t,c,pick[0],pick[1],{new:'用新版',old:'保留舊版',no:'新版＋舊版',on:'舊版＋新版'}[how]);
+  }
+});
+
+/* ---------- merge scope: one file, a folder, or a glob ---------- */
+const normP=p=>p.trim().replace(/\\/g,'/').replace(/^\.?\/+|\/+$/g,'');
+function scopeTest(p){
+  p=normP(p);if(!p)return()=>true;
+  if(/[*?]/.test(p)){const r=globRe(p);return k=>r.test(k)||r.test(k.slice(k.lastIndexOf('/')+1))}
+  return k=>k===p||k.startsWith(p+'/');
+}
+async function mgDirect(p){ /* file not listed yet (lazy / unscanned folder): read it straight from both roots */
+  p=normP(p);if(!p||/[*?]/.test(p)||IT.has(p))return;
+  for(const X of['L','R']){const s=M[X].src;if(s?.kind!=='h'||s.ref.kind!=='directory')continue;
+    try{const ps=p.split('/'),n=ps.pop(),d=await dirH(s.ref,ps.join('/'),false),fh=await d.getFileHandle(n);M[X].fh.set(p,fh);addFile(X,p,await fh.getFile())}catch(e){}}
+}
+let mgPT=0;
+$('#mgPath').addEventListener('input',()=>{clearTimeout(mgPT);mgPT=setTimeout(()=>{
+  const q=normP($('#mgPath').value).toLowerCase(),out=[];if(q.length<2)return;
+  for(const X of['L','R'])for(const d of M[X].dirs){if(out.length>=15)break;if(d.toLowerCase().includes(q)&&!out.includes(d+'/'))out.push(d+'/')}
+  for(const k of IT.keys()){if(out.length>=40)break;if(k.toLowerCase().includes(q))out.push(k)}
+  $('#mgPathList').innerHTML=out.map(x=>`<option value="${esc(x)}">`).join('');
+},150)});
+$('#mgScope').addEventListener('change',()=>{$('#mgPathW').hidden=$('#mgScope').value!=='path';if(!$('#mgPathW').hidden)$('#mgPath').focus()});
+/* ---------- AI suggestions for conflicts (company LAN LLM, OpenAI-compatible) ---------- */
+const AI_KEY='anycompare.ai';
+const AIS={base:'http://192.168.31.65:3000/v1',key:'',model:'',models:['gpt-oss-20b','qwen3.8-27b'],auto:true};
+try{Object.assign(AIS,JSON.parse(localStorage.getItem(AI_KEY))||{})}catch(e){}
+const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(AIS))}catch(e){}};
+const aiBase=()=>AIS.base.trim().replace(/\/+$/,'');
+const aiKey=()=>AIS.key.replace(/[\s　​-‍⁠﻿]/g,'');
+const aiMixed=()=>location.protocol==='https:'&&/^http:/i.test(aiBase());
 function aiErr(e){
   const m=String((e&&e.message)||e);
-  if(m==='KEYCHAR')return'API Key 裡有中文、全形或其他非英數字元，請清空後重新貼上（輸入法切到英文半形）。';
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return aiMixed()?'連線被瀏覽器擋住（HTTPS 頁面連 http 內網），請照上方紅框的方法處理。':'連不上 LLM 伺服器：請確認已連上公司內網、API 位址正確；若都正確，可能是伺服器未開啟跨網域（CORS）。';
-  if(m.startsWith('401'))return'API Key 錯誤或已失效（401）。';
-  if(m.startsWith('404'))return'找不到模型或網址錯誤（404）：'+m.slice(4,200);
-  if(m.startsWith('413')||/context|too long|maximum/i.test(m))return'送出的內容超過模型可處理的長度，請縮小範圍（選取部分檔案）或取消「附上差異內容」。';
-  return'錯誤：'+m.slice(0,300);
+  if(/[^\x21-\x7E]/.test(aiKey()))return'API Key 裡有中文或全形字元，請清空後用英文半形重新貼上。';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return aiMixed()?'被瀏覽器擋住：HTTPS 頁面不能直接連 http 的內網伺服器。請在 Chrome 網址列左邊 → 網站設定 → 不安全的內容 → 允許，或用 http://localhost 開啟。':'連不上 AI 伺服器：請確認已連上公司內網、API 位址正確（也可能是伺服器沒開 CORS）。';
+  if(m.startsWith('401'))return'API Key 錯誤或已失效（401）';
+  if(m.startsWith('404'))return'模型或網址錯誤（404）';
+  if(m.startsWith('413')||/context|too long|maximum/i.test(m))return'內容太長，超過模型能處理的長度';
+  return'AI 錯誤：'+m.slice(0,200);
 }
-const aiStatus=(t,c='')=>{const s=$('#aiStatus');s.textContent=t;s.className='hint '+c};
-function aiModels(){$('#aiModel').innerHTML=AIS.models.map(m=>`<option>${esc(m)}</option>`).join('');if(AIS.models.includes(AIS.model))$('#aiModel').value=AIS.model}
-$('#aiBase').value=AIS.base;$('#aiKey').value=AIS.key;aiModels();
-$('#aiBase').addEventListener('change',()=>{AIS.base=$('#aiBase').value.trim();aiSave();aiCheckMixed()});
-$('#aiKey').addEventListener('change',()=>{AIS.key=aiKeyClean();aiSave()});
-$('#aiModel').addEventListener('change',()=>{AIS.model=$('#aiModel').value;aiSave()});
+function aiFill(){
+  $('#aiBase').value=AIS.base;$('#aiKey').value=AIS.key;$('#aiAuto').checked=AIS.auto;
+  $('#aiModel').innerHTML=AIS.models.map(m=>`<option>${esc(m)}</option>`).join('');if(AIS.models.includes(AIS.model))$('#aiModel').value=AIS.model;else AIS.model=$('#aiModel').value;
+  $('#aiMixed').hidden=!aiMixed();$('#aiSet').open=!AIS.key;
+}
+$('#aiBase').onchange=e=>{AIS.base=e.target.value.trim();aiSave();$('#aiMixed').hidden=!aiMixed()};
+$('#aiKey').onchange=e=>{AIS.key=e.target.value=aiKey();aiSave()};
+$('#aiModel').onchange=e=>{AIS.model=e.target.value;aiSave()};
+$('#aiAuto').onchange=e=>{AIS.auto=e.target.checked;aiSave()};
 $('#aiLoad').onclick=async()=>{
-  try{const r=await fetch(aiBase()+'/models',{headers:aiHeaders()});if(!r.ok)throw new Error(r.status+' '+await r.text());
-    AIS.models=(await r.json()).data.map(m=>m.id).sort();aiSave();aiModels();aiStatus(`讀到 ${AIS.models.length} 個模型`,'ok')}
-  catch(e){aiStatus(aiErr(e),'err')}
+  const st=$('#aiSt');st.className='hint';st.textContent='讀取中…';
+  try{const r=await fetch(aiBase()+'/models',{headers:{Authorization:'Bearer '+aiKey()}});if(!r.ok)throw new Error(r.status+' '+await r.text());
+    AIS.models=(await r.json()).data.map(m=>m.id).sort();aiSave();aiFill();st.className='hint ok';st.textContent=`✓ 連線成功，${AIS.models.length} 個模型`}
+  catch(e){st.className='hint err';st.textContent=aiErr(e)}
 };
-/* unified diff (3 lines of context) */
-function unified(a,b,na,nb,ctx=3){
-  const ops=diff(a,b),pos=[];let ai=0,bj=0;for(const o of ops){pos.push([ai,bj]);if(o[0]!==2)ai++;if(o[0]!==1)bj++}
-  const rg=[];ops.forEach((o,k)=>{if(o[0]){const s=Math.max(0,k-ctx),e=Math.min(ops.length-1,k+ctx);if(rg.length&&rg[rg.length-1][1]>=s-1)rg[rg.length-1][1]=e;else rg.push([s,e])}});
-  if(!rg.length)return'';
-  const out=[`--- ${na}`,`+++ ${nb}`];
-  for(const [s,e] of rg){
-    let al=0,bl=0;const body=[];
-    for(let k=s;k<=e;k++){const [o,i,j]=ops[k];if(o===0){body.push(' '+a[i]);al++;bl++}else if(o===1){body.push('-'+a[i]);al++}else{body.push('+'+b[j]);bl++}}
-    out.push(`@@ -${pos[s][0]+1},${al} +${pos[s][1]+1},${bl} @@`,...body);
-  }
-  return out.join('\n');
-}
-const cut=(t,n)=>t.length>n?t.slice(0,n)+`\n…（後面還有 ${nf(t.length-n)} 個字元未送出）`:t;
-const SYS_COMMON='只根據提供的內容推論，不確定的地方要明說，不要編造不存在的變更。用繁體中文回答，技術名詞保留英文。';
-const SYS_TEXT='你是資深軟體／嵌入式工程師，負責 code review。以下是兩個檔案的差異（unified diff：「-」是左側、「+」是右側）。\n回答格式：\n## 總覽\n一兩句說明這次修改的目的與範圍\n## 主要變更\n依功能或區塊條列，具體指出改了什麼（函式、設定值、參數、條件）\n## 可能影響與風險\n## 建議檢查\n'+SYS_COMMON;
-const SYS_DIR='你是資深軟體／嵌入式工程師，負責 code review。以下是兩個資料夾的比對結果：內容不同、只在左側、只在右側的檔案清單，可能附上部分文字檔的 unified diff（「-」是左側、「+」是右側）。\n回答格式：\n## 總覽\n數量統計與一兩句整體判斷\n## 主要變更\n依目錄或模組歸納，說明各部分改了什麼\n## 只在一側的檔案\n歸納新增或移除了哪些東西\n## 可能影響與風險\n## 建議檢查\n'+SYS_COMMON;
-async function aiPayloadText(){
-  const nl=S.L.fname||S.L.name||'左側',nr=S.R.fname||S.R.name||'右側';
-  if(!S.L.loaded&&!S.R.loaded)throw new Error('NOFILE');
-  if(hexMode&&HX){
-    const H=HX.hunks.slice(0,60),row=(x,o)=>Array.from(x.subarray(o,o+16),v=>HEX[v]).join(' ');
-    return{sys:SYS_TEXT,user:`二進位檔比對（十六進位，同位移逐位元組比較）\n左側：${nl}（${nf(HX.a.length)} bytes）\n右側：${nr}（${nf(HX.b.length)} bytes）\n差異區段 ${nf(HX.hunks.length)} 個，不同位元組 ${nf(HX.diffBytes)} 個。\n前 ${H.length} 個差異區段：\n`+H.map(h=>`0x${(h.r0*16).toString(16)}–0x${(h.r1*16+15).toString(16)}\n  左 ${row(HX.a,h.r0*16)}\n  右 ${row(HX.b,h.r0*16)}`).join('\n'),info:`二進位：${HX.hunks.length} 個差異區段`};
-  }
-  const u=unified(S.L.lines,S.R.lines,nl,nr);
-  if(!u)return{sys:SYS_TEXT,user:`左側 ${nl} 和右側 ${nr} 的內容相同。`,info:'兩邊內容相同'};
-  return{sys:SYS_TEXT,user:`左側：${nl}（${S.L.lines.length} 行）\n右側：${nr}（${S.R.lines.length} 行）\n差異區段 ${hunks.length} 個。\n\n\`\`\`diff\n${cut(u,60000)}\n\`\`\``,info:`${hunks.length} 個差異區段，diff 約 ${nf(Math.min(u.length,60000))} 字元`};
-}
-async function aiPayloadDir(){
-  const items=$('#aiScope').value==='sel'&&DS.selSet.size?selectedItems():[...IT.values()];if(!items.length)throw new Error('NOFILE');
-  const by=s=>items.filter(i=>i.s===s).sort((a,b)=>cmp(a.k,b.k)),D=by('diff'),Lo=by('l'),Ro=by('r'),pend=items.filter(i=>!['same','diff','l','r'].includes(i.s)).length;
-  const list=(arr,f,n=400)=>arr.slice(0,n).map(f).join('\n')+(arr.length>n?`\n…另外 ${arr.length-n} 個`:'');
-  let u=`左側資料夾：${M.L.name||'—'}\n右側資料夾：${M.R.name||'—'}\n比對方式：${DS.mode==='quick'?'快速（大小＋修改時間）':'完整（逐位元組）'}\n範圍：${$('#aiScope').value==='sel'?'使用者選取的項目':'全部'}，共 ${nf(items.length)} 個檔案：不同 ${D.length}、只在左 ${Lo.length}、只在右 ${Ro.length}、相同 ${items.filter(i=>i.s==='same').length}${pend?`、尚未比對 ${pend}`:''}\n`;
-  u+=`\n## 內容不同的檔案\n`+(list(D,i=>`${i.k}  （左 ${fmt(i.l.size)} ${fdt(i.l)} → 右 ${fmt(i.r.size)} ${fdt(i.r)}）`)||'（無）');
-  u+=`\n\n## 只在左側\n`+(list(Lo,i=>i.k)||'（無）')+`\n\n## 只在右側\n`+(list(Ro,i=>i.k)||'（無）');
-  let sent=0;
-  if($('#aiDiffs').checked&&D.length){
-    let budget=45000;const parts=[];
-    for(const it of D.slice().sort((a,b)=>a.l.size+a.r.size-b.l.size-b.r.size)){
-      if(budget<2000||sent>=20)break;if(it.l.size>400000||it.r.size>400000)continue;
-      aiStatus(`讀取差異：${it.k}`);
-      try{
-        const [ba,bb]=await Promise.all([it.l.arrayBuffer(),it.r.arrayBuffer()]),ua=new Uint8Array(ba,0,Math.min(8000,ba.byteLength)),ub=new Uint8Array(bb,0,Math.min(8000,bb.byteLength));
-        if(ua.includes(0)||ub.includes(0))continue;
-        const td=new TextDecoder(),sp=t=>{const l=t.split(/\r\n|\r|\n/);if(l.length&&l[l.length-1]==='')l.pop();return l};
-        const d=unified(sp(td.decode(ba)),sp(td.decode(bb)),'左/'+it.k,'右/'+it.k);if(!d)continue;
-        const piece=cut(d,Math.min(budget,12000));parts.push(piece);budget-=piece.length;sent++;
-      }catch(e){}
-    }
-    if(parts.length)u+=`\n\n## 部分文字檔的差異（${sent} 個）\n\`\`\`diff\n${parts.join('\n\n')}\n\`\`\``;
-  }
-  return{sys:SYS_DIR,user:u,info:`${nf(items.length)} 個檔案，附上 ${sent} 個檔案的差異內容`};
-}
 function md(t){
   const lines=esc(t).split('\n'),out=[];let inCode=false,list=null;
   const inl=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
   const close=()=>{if(list){out.push(`</${list}>`);list=null}};
   for(const l of lines){
-    if(/^```/.test(l)){close();out.push(inCode?'</pre>':'<pre>');inCode=!inCode;continue}
+    if(/^\s*```/.test(l)){close();out.push(inCode?'</pre>':'<pre>');inCode=!inCode;continue}
     if(inCode){out.push(l+'\n');continue}
     let m;
     if((m=l.match(/^#{1,6}\s+(.*)/))){close();out.push(`<h4>${inl(m[1])}</h4>`)}
@@ -1731,45 +2122,68 @@ function md(t){
   }
   close();if(inCode)out.push('</pre>');return out.join('');
 }
-function openAI(kind){
-  AIK=kind;$('#aiDirOpts').hidden=kind!=='folder';
-  if(kind==='folder'){const n=DS.selSet.size;$('#aiScope').innerHTML=`<option value="all">全部檔案</option>${n?`<option value="sel">選取的 ${n} 個項目</option>`:''}`;$('#aiScope').value=n?'sel':'all'}
-  $('#aiTitle').textContent=kind==='folder'?`AI 總結：資料夾比對（${M.L.name||'—'} ↔ ${M.R.name||'—'}）`:`AI 總結：${S.L.fname||S.L.name||'左'} ↔ ${S.R.fname||S.R.name||'右'}`;
-  aiCheckMixed();if(!AIS.key)$('#aiSet').open=true;
-  $('#dlgAI').showModal();
-}
-$('#bAI').onclick=()=>openAI('text');$('#bDAI').onclick=()=>openAI('folder');
-$('#aiStop').onclick=()=>{aiStopped=true;aiReader?.cancel().catch(()=>{})};
-$('#aiCopy').onclick=()=>clip($('#aiOut').innerText);
-$('#aiRun').onclick=async()=>{
-  if(!$('#aiKey').value.trim()){$('#aiSet').open=true;aiStatus('請先在「伺服器設定」填入 API Key','err');return}
-  let P;
-  try{aiStatus('準備資料…');P=AIK==='folder'?await aiPayloadDir():await aiPayloadText()}
-  catch(e){aiStatus(e.message==='NOFILE'?(AIK==='folder'?'請先載入兩個資料夾':'請先開啟要比對的檔案'):'準備資料失敗：'+e.message,'err');return}
-  const q=$('#aiQ').value.trim(),user=(q?'補充說明：'+q+'\n\n':'')+P.user;
-  const out=$('#aiOut');out.innerHTML='';aiStopped=false;$('#aiRun').disabled=true;$('#aiStop').hidden=false;
-  aiStatus(`送出中…（${P.info}）`);const t0=Date.now();let text='',raf=0;
-  try{
-    const r=await fetch(aiBase()+'/chat/completions',{method:'POST',headers:aiHeaders(),body:JSON.stringify({model:$('#aiModel').value,stream:true,temperature:0.2,messages:[{role:'system',content:P.sys},{role:'user',content:user}]})});
-    if(!r.ok)throw new Error(r.status+' '+await r.text());
-    aiReader=r.body.getReader();const dec=new TextDecoder();let buf='';
-    for(;;){
-      const {done,value}=await aiReader.read();if(done)break;
-      buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
-      for(const l of ls){
-        if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
-        try{const x=JSON.parse(d).choices?.[0]?.delta||{};
-          if(x.content){text+=x.content;aiStatus('總結中…');if(!raf)raf=requestAnimationFrame(()=>{raf=0;out.innerHTML=md(text);out.scrollTop=out.scrollHeight})}
-          else if(x.reasoning_content||x.reasoning)aiStatus('模型思考中…');
-        }catch(e){}
-      }
-    }
-    out.innerHTML=md(text);
-    aiStatus(aiStopped?'已停止':`完成（${((Date.now()-t0)/1000).toFixed(1)} 秒；${P.info}）`,aiStopped?'':'ok');
-  }catch(e){aiStatus(aiStopped?'已停止':aiErr(e),aiStopped?'':'err')}
-  finally{aiReader=null;$('#aiRun').disabled=false;$('#aiStop').hidden=true}
-};
+const AI_SYS=`你是資深的嵌入式 / Linux / 韌體工程師，負責協助解決程式碼合併衝突。
+情境：「舊版」是公司的 git repo，裡面有公司同事（受保護作者）的客製修改；「新版」是要合進來的上游或供應商版本。
+受保護作者的修改是公司客製，除非新版已經包含同樣的效果，否則不能丟掉；新版的修正和新功能也要盡量帶進來。
+請用繁體中文、簡潔回答：
+1. 舊版（受保護作者）改了什麼、目的可能是什麼
+2. 新版改了什麼
+3. 建議怎麼合併、為什麼；如果有風險或需要人確認的地方要明講
+最後一定要給一個程式碼區塊，第一行寫 \`\`\`merged ，內容是「用來取代衝突區段」的最終程式碼（只要衝突區段本身，不要包含上下文、不要加行號、保留原本的縮排）。`;
+function aiPrompt(c,t){
+  const r=t.mres,k=r.k,L=S.R.lines,ctx=8,b=Math.max(0,c.start-ctx),e=Math.min(L.length,c.start+c.len+ctx);
+  const num=(ls,s)=>ls.map((l,i)=>`${String(s+i+1).padStart(5)}| ${l}`).join('\n');
+  return`檔案：${k}
+受保護作者的 commit：
+${c.infos.map(i=>'- '+infText(i)).join('\n')}
 
+衝突前的上下文：
+\`\`\`
+${num(L.slice(b,c.start),b)}
+\`\`\`
+舊版（目前 repo 裡，含受保護的修改）：
+\`\`\`
+${c.oldLines.map((l,i)=>(c.oldOrg[i]?'[受保護] ':'          ')+l).join('\n')}
+\`\`\`
+新版：
+\`\`\`
+${c.newLines.join('\n')||'（新版刪掉了這一段）'}
+\`\`\`
+衝突後的上下文：
+\`\`\`
+${num(L.slice(c.start+c.len,e),c.start+c.len)}
+\`\`\``;
+}
+function aiCode(text){
+  const re=/```[^\n]*\n([\s\S]*?)(?:```|$)/g;let m,last=null,merged=null;
+  while((m=re.exec(text))){last=m[1];if(/^```\s*merged/i.test(m[0]))merged=m[1]}
+  const s=merged??last;if(s==null)return null;
+  const ls=s.replace(/\n$/,'').split('\n');return ls.length===1&&ls[0]===''?[]:ls;
+}
+async function aiAsk(t,i){
+  const c=t.merge.conf[i];if(!c||c.ai?.busy)return;
+  if(!aiKey()){toast('請先在「智能合併」對話框的「AI 設定」填入 API Key');return}
+  const A=c.ai={busy:true,text:'',st:'送出中…',ctl:new AbortController,t0:Date.now()};mbarAI(t,i);
+  try{
+    const r=await fetch(aiBase()+'/chat/completions',{method:'POST',signal:A.ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiKey()},
+      body:JSON.stringify({model:AIS.model,stream:true,temperature:0.2,messages:[{role:'system',content:AI_SYS},{role:'user',content:aiPrompt(c,t)}]})});
+    if(!r.ok)throw new Error(r.status+' '+await r.text());
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',raf=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+      for(const l of ls){if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
+        try{const x=JSON.parse(d).choices?.[0]?.delta||{};if(x.content){A.text+=x.content;A.st='分析中…'}else if(x.reasoning_content||x.reasoning)A.st='模型思考中…'}catch(e){}}
+      if(!raf)raf=requestAnimationFrame(()=>{raf=0;mbarAI(t,i)});
+    }
+    A.lines=aiCode(A.text);A.st=`完成（${((Date.now()-A.t0)/1000).toFixed(1)} 秒）`+(A.lines?'':' · 沒有找到建議的程式碼區塊');
+  }catch(e){A.st=e.name==='AbortError'?'已停止':aiErr(e);A.err=e.name!=='AbortError'}
+  A.busy=false;mbarAI(t,i);
+}
+async function aiAll(t){for(let i=0;i<t.merge.conf.length;i++){const c=t.merge.conf[i];if(!c.done&&!c.ai)await aiAsk(t,i);if(c.ai?.err)break}}
+function mbarAI(t,i){
+  if(curTab()!==t)return;const el=$('#mai'+i),c=t.merge.conf[i];if(!el||!c.ai)return;const A=c.ai;el.hidden=false;
+  el.innerHTML=`<div class="maih"><b>AI 建議</b><span class="hint ${A.err?'err':''}" style="margin:0">${esc(A.st)}</span><span style="display:flex;gap:4px;margin-left:auto">${A.busy?`<button class="btn" data-aistop="${i}">停止</button>`:`${A.lines&&!c.done?`<button class="btn pri" data-aiuse="${i}">採用 AI 建議</button>`:''}<button class="btn" data-ai="${i}">重新分析</button>`}</span></div><div class="aiout">${md(A.text)}</div>`;
+  const o=el.querySelector('.aiout');if(A.busy)o.scrollTop=o.scrollHeight;
+}
 /* ---------- session tabs (one folder compare + any number of text compares) ---------- */
 let TABS=[],active='',tid=0;
 const ICT='<svg viewBox="0 0 20 20"><path d="M3 3h6v14H3zM11 3h6v14h-6zM5 7h2M5 10h2M13 7h2M13 10h2"/></svg>';
@@ -1798,7 +2212,7 @@ function activate(id){
     if(t.redec){for(const sd of['L','R'])if(S[sd].buf&&!S[sd].dirty){const e=S[sd].eol;setText(sd,decode(sd))}t.redec=false;t.stale=true}
     if(t.stale||!t.html||wantHex())render(true);
     else{hexMode=false;setHexUI();rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length}
-    scroller().scrollTop=t.scroll;if(hexMode)hexPaintAll();vp();
+    scroller().scrollTop=t.scroll;if(hexMode)hexPaintAll();vp();mbarShow();
   }
   renderTabs();
 }
