@@ -241,6 +241,8 @@ td.mid{font-weight:700;color:var(--mute)}td.pd{color:var(--mute)}
 #dstat em{font-style:normal;color:var(--mute);margin-left:12px}#dstat em:first-child{margin-left:0}
 #dstat b{display:inline-block;min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums;margin-left:4px}
 #sbDL,#sbDR{font-variant-numeric:tabular-nums}td.mid.df{color:var(--dif)}td.mid.or{color:var(--orpT)}
+tr.ph td{color:var(--mute);font-style:italic;padding-left:calc(var(--lv)*16px + 40px)}
+tr.dir .tg,tr.dir .fd{cursor:pointer}
 .tg{display:inline-block;width:14px;height:12px;vertical-align:-1px;position:relative}
 tr.dir .tg::before{content:"";position:absolute;left:3px;top:1px;border:5px solid transparent;border-left:6px solid var(--mute);transition:transform .1s;transform-origin:3px 5px}
 tr.dir .tg.op::before{transform:rotate(90deg)}
@@ -327,6 +329,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .mai .aiout{max-height:22vh;overflow:auto;line-height:1.6;font-size:13px}
 .aiout h4{margin:8px 0 2px;font-size:14px}.aiout p{margin:3px 0}.aiout ul,.aiout ol{margin:3px 0;padding-left:22px}
 .aiout pre{background:var(--gut);padding:6px 8px;overflow:auto;font:12px/1.5 var(--mono);margin:4px 0}
+.rsbar{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:50;display:flex;gap:10px;align-items:center;background:var(--chrome);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.25);padding:8px 12px;border-radius:4px;font-size:13px;max-width:92vw}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips .btn{height:24px;padding:0 8px;font-size:12px}
 #mgRes{max-height:38vh;overflow:auto;border:1px solid var(--rule);background:var(--bg);margin-top:6px}
 #mgRes:empty{display:none}
@@ -382,7 +385,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
   <div class="bd2">
     <div class="row"><span><b>舊版</b>（git repo，要被更新，結果直接寫回這裡）</span><select id="mgOld"></select></div>
     <div class="row"><span><b>新版</b>（要合進來的版本）</span><span id="mgNew"></span></div>
-    <p class="hint" id="mgGit"></p>
+    <div class="row"><p class="hint" id="mgGit" style="margin:0;flex:1"></p><button class="btn" id="mgPick" title="repo 工具的 .git 是捷徑，Chrome 讀不到；選 SDK 根目錄（有 .repo 的那層）就能找到每個 project 的 git">手動指定 .git / SDK</button></div>
     <h3>受保護的作者（他們 check in 的行不會被拿掉）</h3>
     <div class="row col"><textarea id="mgPat" rows="3" spellcheck="false" placeholder="一行一個，可用 * 和 ?&#10;*@luxshare-ict.com&#10;Jesse Lin&#10;jesse.*@example.com"></textarea></div>
     <div class="row"><span class="hint" style="margin:0">比對作者的名字和 email。不知道有哪些人？</span><button class="btn" id="mgAuthors">從 git log 列出作者</button></div>
@@ -437,6 +440,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 </style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
+<div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
 <div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
@@ -444,7 +448,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.1 · 2026-12-07';
+const VER='v4.2 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -990,9 +994,9 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- folder compare: progressive scan, compare as you go (Beyond Compare style) ---------- */
-const DEFEX='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
+const DEFEX='.git, .repo, .svn, node_modules, build, out, .DS_Store, Thumbs.db';
 const DS={want:[],auto:true,f:'all',sel:null,selSet:new Set,rows:[],ids:[],dl:[],rt:0,mode:'quick',ex:DEFEX,open:new Set(['']),expandAll:false,curCmp:'',byIx:[],nodes:new Map,stopped:false};
-try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex;if(o.auto===false)DS.auto=false}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('cmp.dir')||'{}');if(o.mode)DS.mode=o.mode;if(typeof o.ex==='string')DS.ex=o.ex==='.git, .svn, node_modules, build, out, .DS_Store, Thumbs.db'?DEFEX:o.ex;if(o.auto===false)DS.auto=false}catch(e){}
 const saveDir=()=>{try{localStorage.setItem('cmp.dir',JSON.stringify({mode:DS.mode,ex:DS.ex,auto:DS.auto}))}catch(e){}};
 const fmt=n=>n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const DTF=new Intl.DateTimeFormat('zh-TW',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -1136,6 +1140,7 @@ function startScan(X,src){
   M[X].worker?.terminate();
   const gen=(M[X].gen||0)+1,m=M[X]=newSide();m.gen=gen;m.src=src;m.name=src.name;m.done=false;m.loaded=true;m.t0=performance.now();
   /* auto compare off: list only the top level; folders load when opened or compared */
+  sessLater();$('#rsBar').hidden=true;
   m.paused=!DS.auto;m.allow=m.paused?[{p:'',deep:false}]:[];
   DS.stopped=false;rebuild();dname(X);req();
   if(!src.noWorker&&scanInWorker(X,m,gen,src))return;
@@ -1320,7 +1325,7 @@ function renderDir(){
       const hl=M.L.dirs.has(k.p),hr=M.R.dirs.has(k.p),cl=st==='diff'?'df':st==='l'?'or':'',cr=st==='diff'?'df':st==='r'?'or':'';
       const tg=`<span class="tg${op?' op':''}"></span>`+FD;
       R.push(`<tr class="dir" data-d="${i}" data-id="${esc(id)}">${cell(hl,st==='r',cl,lv,tg,k.n,'','')}<td class="mid ${cl||cr}" title="${LBL[st]}">${st==='same'?'':SYM[st]}</td>${cell(hr,st==='l',cr,lv,tg,k.n,'','')}</tr>`);I.push(id);
-      if(op)run(k,lv+1);
+      if(op){run(k,lv+1);if(!k.d.size&&!k.f.length&&['L','R'].some(X=>M[X].dirs.has(k.p)&&!M[X].scanned.has(k.p))){R.push(`<tr class="ph" data-id="p${esc(k.p)}"><td colspan="7" style="--lv:${lv+1}">讀取中…</td></tr>`);I.push('p'+k.p)}}
     }
     for(const it of nd.f.slice().sort((a,b)=>cmp(a.k,b.k))){
       if(!okF(it))continue;const n=it.k.slice(it.k.lastIndexOf('/')+1),id='f'+it.ix;
@@ -1358,7 +1363,7 @@ async function openItem(it){
   if(!t){t=newTab(it.k.slice(it.k.lastIndexOf('/')+1),key);t.tip=it.k}
   t.fileL=it.l;t.fileR=it.r;activate(t.id);
   await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）',M.L.fh.get(it.k),{X:'L',k:it.k});await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）',M.R.fh.get(it.k),{X:'R',k:it.k});
-  undo=[];busy();later();
+  undo=[];busy();later();sessLater();
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
 function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;if(m.worker){m.worker.postMessage({cmd:'prio',p});continue}(m.prio??=[]).push(p);for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
@@ -1370,8 +1375,8 @@ const selId=(id,ev)=>{
   else{DS.selSet=new Set([id]);DS.sel=id}
   showSel();
 };
-$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id,e);if(tr.dataset.d!=null&&e.target.closest('.tg')){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
-$('#dt tbody').addEventListener('dblclick',e=>{if(e.target.closest('.tg'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;if(tr.dataset.i!=null)openItem(DS.byIx[+tr.dataset.i]);else{const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
+$('#dt tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;selId(tr.dataset.id,e);if(tr.dataset.d!=null&&e.target.closest('.tg,.fd')){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
+$('#dt tbody').addEventListener('dblclick',e=>{if(e.target.closest('.tg,.fd'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;if(tr.dataset.i!=null)openItem(DS.byIx[+tr.dataset.i]);else{const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}});
 document.addEventListener('keydown',e=>{
   if($('#vDir').hidden||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
   const I=DS.ids;if(!I.length)return;let i=I.indexOf(DS.sel);const id=I[i]||'';
@@ -1680,17 +1685,23 @@ function applyDelta(src,d){
 }
 const TYPES={1:'commit',2:'tree',3:'blob',4:'tag'};
 class GitRepo{
-  constructor(dir){this.g=dir;this.packs=[];this.objs=new Map;this.objBytes=0;this.trees=new Map;this.commits=new Map}
+  constructor(dir,opt={}){this.g=dir;this.odIn=opt.od||null;this.resolve=opt.resolve||null;this.ods=[];this.packs=[];this.objs=new Map;this.objBytes=0;this.trees=new Map;this.commits=new Map}
   async text(path){try{return await(await(await fileAt(this.g,path)).getFile()).text()}catch(e){return null}}
   async init(){
-    try{
-      const pd=await this.g.getDirectoryHandle('objects').then(o=>o.getDirectoryHandle('pack'));
-      for await(const [n,h] of pd.entries()){
-        if(!n.endsWith('.idx'))continue;
-        let ph;try{ph=await pd.getFileHandle(n.slice(0,-4)+'.pack')}catch(e){continue}
-        this.packs.push(this.parseIdx(new Uint8Array(await(await h.getFile()).arrayBuffer()),await ph.getFile()));
-      }
-    }catch(e){}
+    let q=this.odIn?[...this.odIn]:[];if(!this.odIn)try{q.push({h:await this.g.getDirectoryHandle('objects'),rel:null})}catch(e){}
+    const seen=new Set;
+    while(q.length&&this.ods.length<8){
+      const o=q.shift(),key=o.rel||o.h;if(seen.has(key))continue;seen.add(key);this.ods.push(o);
+      if(this.resolve){const t=await readTxt(o.h,'info/alternates');if(t)for(const l of t.split('\n')){const a=await this.resolve(l,o.rel||'');if(a)q.push(a)}}
+      try{
+        const pd=await o.h.getDirectoryHandle('pack');
+        for await(const [n,h] of pd.entries()){
+          if(!n.endsWith('.idx'))continue;
+          let ph;try{ph=await pd.getFileHandle(n.slice(0,-4)+'.pack')}catch(e){continue}
+          this.packs.push(this.parseIdx(new Uint8Array(await(await h.getFile()).arrayBuffer()),await ph.getFile()));
+        }
+      }catch(e){}
+    }
     this.head=await this.resolveHead();
     const sh=await this.text('shallow');this.shallow=new Set((sh||'').split('\n').map(x=>x.trim()).filter(Boolean));
     return this;
@@ -1729,10 +1740,12 @@ class GitRepo{
     const hit=this.objs.get(sha);if(hit)return hit;
     const b=fromHex(sha);
     for(const p of this.packs){const i=this.findInPack(p,b);if(i>=0){const o=await this.packObj(p,p.offs[i]);this.objs.set(sha,o);return o}}
-    let raw;try{raw=await inflate(new Uint8Array(await(await(await fileAt(this.g,`objects/${sha.slice(0,2)}/${sha.slice(2)}`)).getFile()).arrayBuffer()))}catch(e){throw new Error('找不到 git 物件 '+sha.slice(0,8))}
+    let raw=null;for(const o of this.ods){try{raw=await inflate(new Uint8Array(await(await(await fileAt(o.h,`${sha.slice(0,2)}/${sha.slice(2)}`)).getFile()).arrayBuffer()));break}catch(e){}}
+    if(!raw)throw new Error('找不到 git 物件 '+sha.slice(0,8));
     const z=raw.indexOf(0),hdr=new TextDecoder().decode(raw.subarray(0,z));
     return this.remember(sha,{type:hdr.split(' ')[0],data:raw.subarray(z+1)});
   }
+  async has(sha){try{await this.obj(sha);return true}catch(e){return false}}
   async commit(sha){
     let c=this.commits.get(sha);if(c)return c;
     const t=new TextDecoder().decode((await this.obj(sha)).data),cut=t.indexOf('\n\n'),head=t.slice(0,cut<0?t.length:cut);
@@ -1804,19 +1817,6 @@ function isProt(inf,RX){
 const ymd=t=>{const d=new Date(t*1000);return`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`};
 const infText=i=>!i?'':i.wt?'本機尚未 commit 的修改':i.c?`${i.c.sha.slice(0,10)} · ${i.c.author.name} <${i.c.author.email}> · ${ymd(i.c.author.time)} · ${i.c.subject}`:'（歷史太長，未判定）';
 const infKey=i=>i.wt?'wt':i.c?i.c.sha:'?';
-async function openRepo(X){
-  const m=M[X];
-  if(!m.loaded)throw new Error(`${sideName(X)}側還沒有開啟資料夾`);
-  if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')throw new Error(`${sideName(X)}側不是用拖放或資料夾按鈕開啟的單一資料夾，讀不到 .git；請把 repo 根目錄拖進來`);
-  const key=m.src.ref;if(MG.repo&&MG.repoKey===key)return MG.repo;
-  let g;try{g=await m.src.ref.getDirectoryHandle('.git')}catch(e){
-    try{await m.src.ref.getFileHandle('.git');throw new Error('這個資料夾的 .git 是檔案（git worktree 或 submodule），目前不支援；請拖放主 repo')}catch(e2){if(e2.message.includes('worktree'))throw e2}
-    throw new Error(`${sideName(X)}側（${m.name}）找不到 .git，請拖放 repo 的根目錄`);
-  }
-  const r=await new GitRepo(g).init();if(!r.head)throw new Error('讀不到 HEAD（repo 可能是空的）');
-  MG.repo=r;MG.repoKey=key;return r;
-}
-async function hasGit(X){const m=M[X];if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')return false;try{await m.src.ref.getDirectoryHandle('.git');return true}catch(e){return false}}
 /* the merge itself: diff OLD↔NEW, take NEW except where OLD lines are protected */
 function smartMerge(O,N,P,INF){
   const out=[],org=[],conf=[],st={take:0,add:0,keep:0};let dl=[],il=[];
@@ -1905,10 +1905,16 @@ function mgSides(){
   $('#mgNew').textContent=`${sideName(oth(MG.old))}側：${M[oth(MG.old)].name||'—'}`;
 }
 async function mgRepoInfo(){
-  const el=$('#mgGit');el.className='hint';el.textContent='讀取 .git…';
-  try{const r=await openRepo(MG.old),c=await r.commit(r.head);el.className='hint ok';el.textContent=`✓ git repo：${r.headRef.replace('refs/heads/','')} · HEAD ${r.head.slice(0,10)} ${c.subject}（${r.packs.length} 個 pack）`}
-  catch(e){el.className='hint err';el.textContent=e.message}
+  const el=$('#mgGit');el.className='hint';el.textContent='讀取 git…';
+  try{
+    const si=await gitSide(MG.old);
+    if(si.sdk){el.className='hint ok';el.textContent=`✓ repo 工具的 SDK（.repo）：${nf(si.sdk.projects.length)} 個 git project${si.base?`，${si.root.name} = ${si.base.slice(0,-1)}`:''}；每個檔案會用它所屬 project 的 git 紀錄`;return}
+    const r=await gitAt(si,'');
+    if(r){const c=await r.commit(r.head);el.className='hint ok';el.textContent=`✓ git repo：${r.headRef.replace('refs/heads/','')} · HEAD ${r.head.slice(0,10)} ${c.subject}（${r.packs.length} 個 pack）`;return}
+    el.className='hint err';el.textContent=`${sideName(MG.old)}側（${si.root.name}）最上層沒有 .git 也沒有 .repo。若 .git 是捷徑（repo 工具建的），Chrome 讀不到捷徑：請拖放 SDK 根目錄（有 .repo 的那層），或按右邊「手動指定」選 SDK 根目錄。子資料夾裡真正的 .git 會在分析時自動找。`;
+  }catch(e){el.className='hint err';el.textContent=e.message}
 }
+$('#mgScope').addEventListener('change',()=>{});
 $('#mgOld').onchange=e=>{MG.old=e.target.value;MG.res=[];mgSides();mgRepoInfo();mgTable()};
 $('#mgPat').oninput=e=>{MG.cfg.pats=e.target.value;mgSave()};
 for(const [id,k] of[['mgWT','wt'],['mgAdd','add'],['mgDel','del']])$('#'+id).onchange=e=>{MG.cfg[k]=e.target.checked;mgSave()};
@@ -1928,7 +1934,7 @@ $('#mgAuthors').onclick=async()=>{
 /* ---------- analysis (writes nothing) ---------- */
 $('#mgRun').onclick=async()=>{
   if(MG.running)return;const X=MG.old,Y=oth(X),kx=kOf(X),ky=kOf(Y);
-  let repo;try{repo=await openRepo(X)}catch(e){toast(e.message);return}
+  try{await gitSide(X)}catch(e){toast(e.message);return}
   const RX=patList();if(!RX.length&&!MG.cfg.wt){toast('保護名單是空的：所有差異都會直接用新版');}
   const sc=$('#mgScope').value;MG.cfg.scope=sc;MG.cfg.path=$('#mgPath').value;mgSave();
   if(sc==='path'){if(!normP(MG.cfg.path)){toast('請輸入要合併的檔案或資料夾路徑');$('#mgPath').focus();return}await mgDirect(MG.cfg.path)}
@@ -1945,7 +1951,8 @@ $('#mgRun').onclick=async()=>{
         if(o.size===w.size&&await same(o,w))continue;
         const [A,B]=await Promise.all([readTextFile(o),readTextFile(w)]);
         if(!A||!B){MG.res.push({k:it.k,kind:'bin',note:'二進位或非 UTF-8 檔案，無法逐行合併'});continue}
-        const inf=await repo.blame(it.k,A.lines,30000,s=>{$('#mgSt').textContent=`分析 ${nf(n)} / ${nf(todo.length)}：${it.k}（blame 第 ${nf(s)} 個 commit）`});
+        let rf;try{rf=await repoFor(X,it.k)}catch(e){MG.res.push({k:it.k,kind:'bin',note:e.message});continue}
+        const inf=await rf.repo.blame(rf.sub,A.lines,30000,s=>{$('#mgSt').textContent=`分析 ${nf(n)} / ${nf(todo.length)}：${it.k}（blame 第 ${nf(s)} 個 commit）`});
         const P=inf.map(i=>isProt(i,RX)),r=smartMerge(A.lines,B.lines,P,inf);
         const unk=inf.filter(i=>i&&i.unknown).length;
         const kind=r.conf.length?'conf':r.lines.length===A.lines.length&&r.lines.every((l,i)=>l===A.lines[i])?'keep':'auto';
@@ -1955,7 +1962,9 @@ $('#mgRun').onclick=async()=>{
       }else if(w&&!o){if(MG.cfg.add)MG.res.push({k:it.k,kind:'add',note:'新版新增的檔案'})}
       else if(o&&!w){
         const A=await readTextFile(o);let pr=false,who=[];
-        if(A){const inf=await repo.blame(it.k,A.lines);const ps=inf.filter(i=>isProt(i,RX));pr=ps.length>0;who=[...new Set(ps.map(infText))].slice(0,3)}
+        let rf=null;try{rf=await repoFor(X,it.k)}catch(e){}
+        if(!rf){pr=true;who=['找不到所屬的 git，保守起見不刪']}
+        else if(A){const inf=await rf.repo.blame(rf.sub,A.lines);const ps=inf.filter(i=>isProt(i,RX));pr=ps.length>0;who=[...new Set(ps.map(infText))].slice(0,3)}
         MG.res.push({k:it.k,kind:pr?'keepdel':'del',note:pr?'新版已刪除，但有受保護作者的修改，保留':'新版已刪除這個檔案',who});
       }
     }
@@ -2054,6 +2063,81 @@ $('#mbar').addEventListener('click',e=>{
   }
 });
 
+/* ---------- find the git repo of a file: real .git folders, or Android/Rockchip "repo" SDKs whose .git are symlinks into .repo ---------- */
+const dirHq=async(root,path)=>{let d=root;for(const s of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(s);return d};
+const normRel=p=>{const o=[];for(const s of p.split('/')){if(!s||s==='.')continue;if(s==='..')o.pop();else o.push(s)}return o.join('/')};
+async function readTxt(dir,path){try{return await(await(await fileAt(dir,path)).getFile()).text()}catch(e){return null}}
+async function isDotRepo(h){try{await h.getDirectoryHandle('projects');await h.getDirectoryHandle('manifests');return true}catch(e){return false}}
+async function sdkInfo(dotrepo){
+  if(dotrepo.__sdk)return dotrepo.__sdk;
+  const names=new Map,paths=new Set;
+  const xmls=[];for(const f of['manifest.xml']){const t=await readTxt(dotrepo,f);if(t)xmls.push(t)}
+  for(const sub of['manifests','local_manifests']){try{const d=await dotrepo.getDirectoryHandle(sub);for await(const [n,h] of d.entries())if(h.kind==='file'&&n.endsWith('.xml'))xmls.push(await(await h.getFile()).text())}catch(e){}}
+  for(const x of xmls)for(const m of x.matchAll(/<project\b[^>]*>/g)){const a=k=>m[0].match(new RegExp(`\\b${k}\\s*=\\s*"([^"]*)"`))?.[1];const n=a('name');if(!n)continue;const p=normRel(a('path')||n);names.set(p,n);paths.add(p)}
+  const pl=await readTxt(dotrepo,'project.list');if(pl)for(const l of pl.split('\n')){const p=normRel(l.trim());if(p)paths.add(p)}
+  return dotrepo.__sdk={dotrepo,names,projects:[...paths].sort((a,b)=>b.length-a.length),repos:new Map};
+}
+/* objects dirs: .repo/projects/P.git/objects is a symlink (skipped by Chrome) or a real dir with info/alternates */
+async function projRepo(sdk,P){
+  if(sdk.repos.has(P))return sdk.repos.get(P);
+  const D=sdk.dotrepo,rel='projects/'+P+'.git';let g;
+  try{g=await dirHq(D,rel)}catch(e){throw new Error(`找不到 .repo/${rel}`)}
+  const resolve=async(line,base)=>{let p=line.trim();if(!p)return null;const i=p.lastIndexOf('/.repo/');p=i>=0?p.slice(i+7):normRel(base+'/'+p);try{return{h:await dirHq(D,p),rel:p}}catch(e){return null}};
+  const cands=[];
+  try{cands.push({h:await g.getDirectoryHandle('objects'),rel:rel+'/objects'})}catch(e){}
+  const nm=sdk.names.get(P)||P;
+  for(const n of new Set([nm,P])){try{cands.push({h:await dirHq(D,'project-objects/'+n+'.git/objects'),rel:'project-objects/'+n+'.git/objects'})}catch(e){}}
+  let r=await new GitRepo(g,{od:cands,resolve}).init();
+  if(r.head&&!await r.has(r.head)){ /* last resort: look through .repo/project-objects for the one holding HEAD */
+    const found=[],walk=async(d,p,dep)=>{for await(const [n,h] of d.entries()){if(h.kind!=='directory')continue;const q=p?p+'/'+n:n;if(n.endsWith('.git'))found.push(q);else if(dep<4)await walk(h,q,dep+1)}};
+    try{await walk(await D.getDirectoryHandle('project-objects'),'',0)}catch(e){}
+    const base=P.split('/').pop().toLowerCase();found.sort((a,b)=>(b.toLowerCase().includes(base)?1:0)-(a.toLowerCase().includes(base)?1:0));
+    for(const q of found.slice(0,40)){try{const od={h:await dirHq(D,'project-objects/'+q+'/objects'),rel:'project-objects/'+q+'/objects'},t=await new GitRepo(g,{od:[od],resolve}).init();if(await t.has(t.head)){r=t;break}}catch(e){}}
+  }
+  if(r.head&&!await r.has(r.head))throw new Error(`讀不到 ${P} 的 git 物件（.repo/project-objects 裡找不到 HEAD ${r.head.slice(0,10)}）`);
+  sdk.repos.set(P,r);return r;
+}
+async function gitSide(X){
+  const m=M[X];
+  if(!m.loaded)throw new Error(`${sideName(X)}側還沒有開啟資料夾`);
+  if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')throw new Error(`${sideName(X)}側不是用拖放或資料夾按鈕開啟的單一資料夾，讀不到 git；請把資料夾拖進來`);
+  const root=m.src.ref;if(MG.si?.[X]?.root===root&&MG.si[X].man===MG.manual)return MG.si[X];
+  const si={root,man:MG.manual,base:'',sdk:null,git:new Map};
+  let dr=null;try{dr=await root.getDirectoryHandle('.repo')}catch(e){}
+  if(!dr&&MG.manual){
+    let h=MG.manual;if(!await isDotRepo(h)){try{h=await h.getDirectoryHandle('.repo')}catch(e){h=null}}
+    if(h&&await isDotRepo(h)){const s=await sdkInfo(h),P=s.projects.find(p=>p===root.name||p.endsWith('/'+root.name));if(P){dr=h;si.base=P+'/'}}
+  }
+  if(dr&&await isDotRepo(dr))si.sdk=await sdkInfo(dr);
+  (MG.si??={})[X]=si;return si;
+}
+async function gitAt(si,prefix){
+  if(si.git.has(prefix))return si.git.get(prefix);let r=null;
+  try{const d=await dirHq(si.root,prefix),g=await d.getDirectoryHandle('.git');r=await new GitRepo(g).init();if(!r.head)r=null}catch(e){}
+  si.git.set(prefix,r);return r;
+}
+/* -> {repo, sub: path inside that repo} */
+async function repoFor(X,k){
+  const si=await gitSide(X),full=si.base+k;
+  if(si.sdk){const P=si.sdk.projects.find(p=>full===p||full.startsWith(p+'/'));if(P)return{repo:await projRepo(si.sdk,P),sub:full.slice(P.length+1),proj:P}}
+  const ps=k.split('/');for(let i=ps.length-1;i>=0;i--){const pre=ps.slice(0,i).join('/'),r=await gitAt(si,pre);if(r)return{repo:r,sub:ps.slice(i).join('/'),proj:pre||si.root.name}}
+  if(MG.manual){try{await MG.manual.getFileHandle('HEAD');const r=MG.manGit||(MG.manGit=await new GitRepo(MG.manual).init());if(!r.packs.length&&!r.ods.length)throw 0;return{repo:r,sub:k,proj:MG.manual.name}}catch(e){}}
+  throw new Error(`找不到 ${k} 所屬的 git repo。如果 .git 是捷徑（repo 工具建的），請拖放 SDK 根目錄（有 .repo 的那層），或按「手動指定 .git / SDK」選 SDK 根目錄`);
+}
+async function hasGit(X){const m=M[X];if(m.src?.kind!=='h'||m.src.ref.kind!=='directory')return false;for(const n of['.git','.repo'])try{await m.src.ref.getDirectoryHandle(n);return true}catch(e){}return false}
+/* the repo to list authors from: the scope's repo */
+async function scopeRepo(X){
+  const sc=$('#mgScope').value;let k=null;
+  if(sc==='path'&&normP($('#mgPath').value))k=normP($('#mgPath').value).replace(/\*.*$/,'').replace(/\/$/,'')+'/_';
+  else if(sc==='sel'){const it=selectedItems()[0];if(it)k=it.k}
+  const si=await gitSide(X);
+  if(!k){if(si.sdk)throw new Error('這是 repo 工具的 SDK，裡面有很多個 git project：請先把範圍設成「指定檔案 / 資料夾」，例如 kernel-6.1');k='_'}
+  return repoFor(X,k);
+}
+async function openRepo(X){return(await scopeRepo(X)).repo}
+$('#mgPick').onclick=async()=>{
+  try{MG.manual=await showDirectoryPicker({id:'anycompareGit',mode:'read'});MG.manGit=null;MG.si=null;toast('已指定：'+MG.manual.name);mgRepoInfo()}catch(e){if(e.name!=='AbortError')toast(e.message)}
+};
 /* ---------- merge scope: one file, a folder, or a glob ---------- */
 const normP=p=>p.trim().replace(/\\/g,'/').replace(/^\.?\/+|\/+$/g,'');
 function scopeTest(p){
@@ -2184,6 +2268,39 @@ function mbarAI(t,i){
   el.innerHTML=`<div class="maih"><b>AI 建議</b><span class="hint ${A.err?'err':''}" style="margin:0">${esc(A.st)}</span><span style="display:flex;gap:4px;margin-left:auto">${A.busy?`<button class="btn" data-aistop="${i}">停止</button>`:`${A.lines&&!c.done?`<button class="btn pri" data-aiuse="${i}">採用 AI 建議</button>`:''}<button class="btn" data-ai="${i}">重新分析</button>`}</span></div><div class="aiout">${md(A.text)}</div>`;
   const o=el.querySelector('.aiout');if(A.busy)o.scrollTop=o.scrollHeight;
 }
+/* ---------- remember the last folder pair + open file tabs (IndexedDB keeps folder handles), so a reload / Chrome tab discard can be undone ---------- */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('anycompare',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function kv(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv',v===undefined?'readonly':'readwrite'),st=tx.objectStore('kv'),rq=v===undefined?st.get(k):v===null?st.delete(k):st.put(v,k);tx.oncomplete=()=>res(rq.result);tx.onerror=()=>rej(tx.error)})}
+let sessT=0,sessOff=false;
+function sessLater(){if(sessOff)return;clearTimeout(sessT);sessT=setTimeout(async()=>{
+  const h=X=>M[X].src?.kind==='h'&&M[X].src.ref.kind==='directory'?M[X].src.ref:null,L=h('L'),R=h('R');if(!L&&!R)return;
+  const t=curTab();
+  try{await kv('last',{t:Date.now(),L,R,tabs:TABS.filter(x=>x.key?.startsWith('dir:')).map(x=>x.key.slice(4)),act:t?.key?.startsWith('dir:')?t.key.slice(4):null})}catch(e){}
+},800)}
+async function sessRestore(s){
+  const bar=$('#rsBar');bar.hidden=true;
+  for(const X of['L','R']){const h=s[X];if(!h)continue;
+    try{if(await h.queryPermission({mode:'read'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted'){toast('沒有取得讀取權限');return}}catch(e){toast(`找不到「${h.name}」，資料夾可能被移動或刪除了`);return}
+    startScan(X,{kind:'h',ref:h,name:h.name});
+  }
+  activate('folder');
+  let act=null;
+  for(const k of s.tabs||[]){
+    for(const X of['L','R']){const h=s[X];if(!h)continue;try{const ps=k.split('/'),n=ps.pop(),fh=await(await dirHq(h,ps.join('/'))).getFileHandle(n);M[X].fh.set(k,fh);addFile(X,k,await fh.getFile())}catch(e){}}
+    const it=IT.get(k);if(it){await openItem(it);if(k===s.act)act=curTab()?.id}
+  }
+  if(act)activate(act);else if(s.tabs?.length)activate('folder');
+  toast('已恢復上次的比對');
+}
+(async()=>{
+  let s;try{s=await kv('last')}catch(e){return}
+  if(!s||(!s.L&&!s.R)||M.L.loaded||M.R.loaded)return;
+  const bar=$('#rsBar'),nm=`${s.L?.name||'—'} ↔ ${s.R?.name||'—'}`,nt=s.tabs?.length||0;
+  bar.innerHTML=`<span>${document.wasDiscarded?'Chrome 為了省記憶體把這個分頁暫停過，畫面被清掉了。':''}上次的比對：<b>${esc(nm)}</b>${nt?`，${nt} 個檔案分頁`:''}（${esc(new Date(s.t).toLocaleString('zh-TW',{hour12:false}))}）</span><button class="btn pri" id="rsGo">恢復</button><button class="btn" id="rsNo">不用</button>`;
+  bar.hidden=false;
+  $('#rsGo').onclick=()=>sessRestore(s);
+  $('#rsNo').onclick=()=>{bar.hidden=true;kv('last',null).catch(()=>{})};
+})();
 /* ---------- session tabs (one folder compare + any number of text compares) ---------- */
 let TABS=[],active='',tid=0;
 const ICT='<svg viewBox="0 0 20 20"><path d="M3 3h6v14H3zM11 3h6v14h-6zM5 7h2M5 10h2M13 7h2M13 10h2"/></svg>';
@@ -2227,7 +2344,7 @@ function closeTab(id){
   const t=TABS.find(x=>x.id===id);if(!t)return;
   if(t.dirty&&!t.warn){t.warn=true;toast(`「${t.title}」有未儲存的修改，再按一次 × 關閉`);setTimeout(()=>t.warn=false,3000);return}
   if(active===id&&editing){editing=false;$('#edit').hidden=true;$('#sc').hidden=false;$('#bEdit').setAttribute('aria-pressed',false)}
-  const i=TABS.indexOf(t);TABS.splice(i,1);
+  const i=TABS.indexOf(t);TABS.splice(i,1);sessLater();
   if(active===id){active='';const nx=TABS[i]||TABS[i-1];activate(nx?nx.id:'folder')}else renderTabs();
 }
 $('#tabbar').addEventListener('click',e=>{
