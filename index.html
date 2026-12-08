@@ -93,6 +93,8 @@ mark.fd{background:#ffe066;color:#000;border-radius:2px;box-shadow:0 0 0 1px #e0
 <style>
 .main{display:grid;grid-template-columns:18px minmax(0,1fr);min-height:0;background:var(--bg)}
 #map{position:relative;background:var(--gut);border-right:1px solid var(--rule);cursor:pointer;overflow:hidden}
+#map.hasmt .mk{right:52%}
+.mm{position:absolute;left:52%;right:2px;min-height:3px;pointer-events:none}.mm-n{background:var(--mgN)}.mm-p{background:var(--mgO)}.mm-c{background:var(--mgC)}.mm-a{background:var(--mgA)}
 .mk{position:absolute;left:3px;right:3px;min-height:2px;background:var(--chgw)}.mk.o{background:var(--orpw)}.mk.c{outline:2px solid var(--acc);outline-offset:0}
 .vp{position:absolute;left:0;right:0;border:1px solid var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);pointer-events:none}
 #sc{overflow:auto;overflow-anchor:none;min-height:0;position:relative}
@@ -468,7 +470,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.4 · 2026-12-08';
+const VER='v4.5 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -641,7 +643,14 @@ function drawMap(){
   for(const tr of g.tBodies[0]?.rows||[]){const h=+tr.dataset.h;if(h>=0){if(!fst[h])fst[h]=tr;lst[h]=tr}}
   hunkTr=fst;
   hunks.forEach((hk,i)=>{if(!fst[i])return;const t=fst[i].offsetTop,b=lst[i].offsetTop+lst[i].offsetHeight;s+=`<div class="mk${hk.o?' o':''}${i===cur?' c':''}" style="top:${t/H*100}%;height:${Math.max(0,b-t)/H*100}%"></div>`});
-  $('#map').innerHTML=s+'<div class="vp"></div>';vp();
+  /* merge origin stripes (right half of the map) */
+  let m='';const mt=S.L.mtag||S.R.mtag;
+  if(mt){let run=null;const end=()=>{if(run){m+=`<div class="mm mm-${run.k}" style="top:${run.t/H*100}%;height:${Math.max(0,run.b-run.t)/H*100}%" title="${MTT[run.k]}"></div>`;run=null}};
+    for(const tr of g.tBodies[0]?.rows||[]){const c=tr.querySelector('td.t[class*="mt-"]'),k=c?c.className.match(/mt-(\w)/)[1]:null;
+      if(!k){end();continue}const t=tr.offsetTop,b=t+tr.offsetHeight;if(run&&run.k===k&&t-run.b<2)run.b=b;else{end();run={k,t,b}}}
+    end();}
+  $('#map').classList.toggle('hasmt',!!mt);
+  $('#map').innerHTML=s+m+'<div class="vp"></div>';vp();
   const sc=$('#sc');document.documentElement.style.setProperty('--sbw',(sc.offsetWidth-sc.clientWidth)+'px');
 }
 function vp(){const sc=scroller(),v=$('#map .vp');if(!v)return;const H=sc.scrollHeight||1;v.style.top=sc.scrollTop/H*100+'%';v.style.height=Math.min(100,sc.clientHeight/H*100)+'%'}
