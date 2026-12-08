@@ -415,7 +415,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <div class="row"><label class="chk"><input type="checkbox" id="mgWT">舊版裡還沒 commit 的本機修改也算受保護</label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="mgAdd">新版新增的檔案，加進舊版</label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="mgDel">新版刪除的檔案，舊版也刪除（受保護作者改過的不刪）</label></div>
-    <div class="row"><span style="display:flex;gap:6px;align-items:center;flex:1">範圍 <select id="mgScope"></select><span id="mgPathW" hidden style="flex:1;display:flex"><input id="mgPath" class="aiin" list="mgPathList" spellcheck="false" placeholder="檔案或資料夾路徑，例如 arch/arm64/boot/dts/xxx.dts、drivers/net/wireless，或 *.dts" style="max-width:none"><datalist id="mgPathList"></datalist></span></span><span style="display:flex;gap:6px"><button class="btn" id="mgStop" hidden>停止</button><button class="btn" id="mgRun">分析（不會改檔案）</button><button class="btn pri" id="mgApply" disabled>套用合併</button></span></div>
+    <div class="row"><span style="display:flex;gap:6px;align-items:center;flex:1">範圍 <select id="mgScope"></select><span id="mgPathW" hidden style="flex:1;display:flex"><input id="mgPath" class="aiin" list="mgPathList" spellcheck="false" placeholder="檔案或資料夾路徑，例如 arch/arm64/boot/dts/xxx.dts、drivers/net/wireless，或 *.dts" style="max-width:none"><datalist id="mgPathList"></datalist></span></span><span style="display:flex;gap:6px"><button class="btn" id="mgStop" hidden>停止</button><button class="btn" id="mgClr" title="清除下面的分析結果（不會改檔案，也不會刪備份）">清除結果</button><button class="btn" id="mgRun">分析（不會改檔案）</button><button class="btn pri" id="mgApply" disabled>套用合併</button></span></div>
     <details id="aiSet"><summary><b>AI 衝突建議</b>（公司內網 LLM；有衝突時會先停下來，請 AI 分析並給建議，由你決定要不要採用）</summary>
       <p class="aiwarn" id="aiMixed" hidden>這個頁面是 HTTPS，瀏覽器預設會擋它連 <code>http://</code> 的內網伺服器：請在 Chrome 網址列左邊 → <b>網站設定</b> → <b>不安全的內容</b> 改成 <b>允許</b>，或用 http://localhost 開啟。</p>
       <div class="row"><span>API 位址</span><input id="aiBase" class="aiin" spellcheck="false"></div>
@@ -470,7 +470,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.5 · 2026-12-08';
+const VER='v4.6 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1932,6 +1932,7 @@ async function mgOpen(auto){
   $('#mgPat').value=MG.cfg.pats;$('#mgWT').checked=MG.cfg.wt;$('#mgAdd').checked=MG.cfg.add;$('#mgDel').checked=MG.cfg.del;
   $('#mgScope').innerHTML=`<option value="all">全部檔案</option>${DS.selSet.size?`<option value="sel">選取的 ${DS.selSet.size} 個項目</option>`:''}<option value="path">指定檔案 / 資料夾…</option>`;
   $('#mgScope').value=DS.selSet.size?'sel':MG.cfg.scope==='path'&&MG.cfg.path?'path':'all';$('#mgPath').value=MG.cfg.path||'';$('#mgPathW').hidden=$('#mgScope').value!=='path';aiFill();
+  $('#mgClr').disabled=!MG.res.length;
   mgSides();dlg.showModal();const ri=mgRepoInfo();mgBkShow();
   if(auto&&DS.selSet.size){await ri;if(!$('#mgGit').classList.contains('err'))$('#mgRun').click()}
 }
@@ -2025,9 +2026,10 @@ $('#mgRun').onclick=async()=>{
   const c=k=>MG.res.filter(r=>r.kind===k).length;
   $('#mgSt').textContent=`${MG.stop?'已停止 · ':''}分析完成（${((performance.now()-t0)/1000).toFixed(1)} 秒）：自動合併 ${c('auto')}、新增 ${c('add')}、刪除 ${c('del')}、衝突 ${c('conf')}、需手動 ${c('bin')}、保留 ${c('keep')+c('keepdel')}${pendScan?' · ⚠ 資料夾還沒讀完，結果不完整':''}`;
   $('#mgApply').disabled=!MG.res.some(r=>['auto','add','del','conf'].includes(r.kind)&&!r.applied);
-  mgTable();
+  mgTable();$('#mgClr').disabled=!MG.res.length;
 };
 $('#mgStop').onclick=()=>{MG.stop=true};
+$('#mgClr').onclick=()=>{if(MG.running)return;MG.res=[];mgTable();$('#mgApply').disabled=true;$('#mgSt').textContent='已清除分析結果。';$('#mgClr').disabled=true};
 async function mgLoadDirs(ps){
   const under=(d,p)=>d===p||d.startsWith(p+'/');
   for(const p of ps){prioritize(p);for(const X of['L','R'])if(M[X].loaded&&!M[X].done)scanAllow(X,p,true)}
@@ -2137,7 +2139,8 @@ $('#mbar').addEventListener('click',e=>{
   const ai=e.target.closest('[data-ai]'),as=e.target.closest('[data-aistop]'),au=e.target.closest('[data-aiuse]');
   if(ai){const i=+ai.dataset.ai;t.merge.conf[i].ai=null;aiAsk(t,i)}
   if(as)t.merge.conf[+as.dataset.aistop].ai?.ctl.abort();
-  if(au){const c=t.merge.conf[+au.dataset.aiuse],ls=c.ai.lines,om=new Map;c.oldLines.forEach((l,i)=>{if(c.oldOrg[i])om.set(l,c.oldOrg[i])});mgPick(t,c,ls,ls.map(l=>om.get(l)||null),'AI 建議')}
+  const af=e.target.closest('[data-aifold]');if(af){const i=+af.dataset.aifold,A=t.merge.conf[i].ai;if(A){A.fold=!A.fold;mbarAI(t,i)}return}
+  if(au){const c=t.merge.conf[+au.dataset.aiuse],ls=c.ai.lines,om=new Map;c.oldLines.forEach((l,i)=>{if(c.oldOrg[i])om.set(l,c.oldOrg[i])});c.ai.fold=true;mgPick(t,c,ls,ls.map(l=>om.get(l)||null),'AI 建議')}
   if(b){
     const k=+b.dataset.mc,c=t.merge.conf[k],how=b.dataset.how;
     const pick={new:[c.newLines,c.newLines.map(()=>null)],old:[c.oldLines,c.oldOrg],no:[[...c.newLines,...c.oldLines],[...c.newLines.map(()=>null),...c.oldOrg]],on:[[...c.oldLines,...c.newLines],[...c.oldOrg,...c.newLines.map(()=>null)]]}[how];
@@ -2348,7 +2351,7 @@ async function aiAsk(t,i){
 async function aiAll(t){for(let i=0;i<t.merge.conf.length;i++){const c=t.merge.conf[i];if(!c.done&&!c.ai)await aiAsk(t,i);if(c.ai?.err)break}}
 function mbarAI(t,i){
   if(curTab()!==t)return;const el=$('#mai'+i),c=t.merge.conf[i];if(!el||!c.ai)return;const A=c.ai;el.hidden=false;
-  el.innerHTML=`<div class="maih"><b>AI 建議</b><span class="hint ${A.err?'err':''}" style="margin:0">${esc(A.st)}</span><span style="display:flex;gap:4px;margin-left:auto">${A.busy?`<button class="btn" data-aistop="${i}">停止</button>`:`${A.lines&&!c.done?`<button class="btn pri" data-aiuse="${i}">採用 AI 建議</button>`:''}<button class="btn" data-ai="${i}">重新分析</button>`}</span></div><div class="aiout">${md(A.text)}</div>`;
+  el.innerHTML=`<div class="maih"><b>AI 建議</b><span class="hint ${A.err?'err':''}" style="margin:0">${esc(A.st)}</span><span style="display:flex;gap:4px;margin-left:auto">${A.busy?`<button class="btn" data-aistop="${i}">停止</button>`:`${A.lines&&!c.done?`<button class="btn pri" data-aiuse="${i}">採用 AI 建議</button>`:''}<button class="btn" data-ai="${i}">重新分析</button>`}<button class="btn" data-aifold="${i}" title="${A.fold?'展開 AI 建議':'收合 AI 建議'}">${A.fold?'▸ 展開':'▾ 收合'}</button></span></div><div class="aiout"${A.fold?' hidden':''}>${md(A.text)}</div>`;
   const o=el.querySelector('.aiout');if(A.busy)o.scrollTop=o.scrollHeight;
 }
 /* ---------- remember the last folder pair + open file tabs (IndexedDB keeps folder handles), so a reload / Chrome tab discard can be undone ---------- */
