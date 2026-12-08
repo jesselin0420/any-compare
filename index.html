@@ -339,11 +339,15 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 .pbx.mg-new::before,.pbx.mg-old::before{content:attr(data-mg);flex:none;align-self:center;margin-right:4px;padding:0 7px;border-radius:9px;color:#fff;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
 .pbx.mg-new::before{background:var(--mgN)}.pbx.mg-old::before{background:var(--mgO)}
 .pbx.mg-new input{box-shadow:inset 3px 0 0 var(--mgN)}.pbx.mg-old input{box-shadow:inset 3px 0 0 var(--mgO)}
-#grid td.n.mt-n{box-shadow:inset 4px 0 0 var(--mgN)}#grid td.t.mt-n{background:color-mix(in srgb,var(--mgN) 12%,transparent)}
-#grid td.n.mt-p{box-shadow:inset 4px 0 0 var(--mgO)}#grid td.t.mt-p{background:color-mix(in srgb,var(--mgO) 14%,transparent)}
-#grid td.n.mt-c{box-shadow:inset 4px 0 0 var(--mgC)}#grid td.t.mt-c{background:color-mix(in srgb,var(--mgC) 16%,transparent)}
-#grid td.n.mt-a{box-shadow:inset 4px 0 0 var(--mgA)}#grid td.t.mt-a{background:color-mix(in srgb,var(--mgA) 14%,transparent)}
+#grid td.n.mt-n,#grid td.n.mt-p,#grid td.n.mt-c,#grid td.n.mt-a{font-weight:700}
+#grid td.n.mt-n{box-shadow:inset 5px 0 0 var(--mgN);color:var(--mgN)}#grid td.n.mt-p{color:var(--mgO)}#grid td.n.mt-c{color:var(--mgC)}#grid td.n.mt-a{color:var(--mgA)}
+#grid td.t.mt-n{background:color-mix(in srgb,var(--mgN) 24%,transparent)}
+#grid td.n.mt-p{box-shadow:inset 4px 0 0 var(--mgO)}#grid td.t.mt-p{background:color-mix(in srgb,var(--mgO) 22%,transparent)}
+#grid td.n.mt-c{box-shadow:inset 4px 0 0 var(--mgC)}#grid td.t.mt-c{background:color-mix(in srgb,var(--mgC) 24%,transparent)}
+#grid td.n.mt-a{box-shadow:inset 4px 0 0 var(--mgA)}#grid td.t.mt-a{background:color-mix(in srgb,var(--mgA) 22%,transparent)}
 .lgd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lgd i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.ctx{position:fixed;z-index:60;background:var(--chrome);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.3);border-radius:4px;padding:4px;display:flex;flex-direction:column;min-width:220px}
+.ctx button{all:unset;padding:6px 12px;border-radius:3px;cursor:pointer;font-size:13px}.ctx button:hover{background:var(--sel,rgba(80,140,255,.2))}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips .btn{height:24px;padding:0 8px;font-size:12px}
 #mgRes{max-height:38vh;overflow:auto;border:1px solid var(--rule);background:var(--bg);margin-top:6px}
 #mgRes:empty{display:none}
@@ -455,6 +459,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 </style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
 <div id="toast"></div>
+<div id="ctx" class="ctx" hidden></div>
 <div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
 <div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
@@ -463,7 +468,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.3 · 2026-12-08';
+const VER='v4.4 · 2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -597,7 +602,8 @@ function render(keepCur){
     let lt=r.l!=null?esc(a[r.l]):'',rt=r.r!=null?esc(b[r.r]):'';
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n">${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?{n:'從新版帶進來',p:'保留舊版（受保護）',c:'衝突：目前是舊版內容',a:'AI 建議'}[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
+    const ml=r.l!=null&&S.L.mtag?S.L.mtag[r.l]:null;
+    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n${ml?' mt-'+ml:''}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
@@ -650,7 +656,8 @@ function next(d){
   if(cur<0&&hunks.length){const top=$('#sc').scrollTop;let i=hunks.findIndex((_,k)=>{const t=hunkTr[k];return t&&t.offsetTop>top+20});if(i<0)i=0;go(d>0?i:i-1)}else go(cur+d);
 }
 let keepBlame=false;
-const snap=()=>{if(!keepBlame){S.L.blame=null;S.R.blame=null;S.R.mtag=null}undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
+const MTT={n:'新版合併進來的',p:'原本的 code（受保護，保留）',c:'衝突：目前是原本的 code',a:'AI 建議'};
+const snap=()=>{if(!keepBlame){S.L.blame=null;S.R.blame=null;S.R.mtag=null;S.L.mtag=null}undo.push({L:[...S.L.lines],R:[...S.R.lines],dl:S.L.dirty,dr:S.R.dirty});if(undo.length>100)undo.shift()};
 function merge(h,to){
   if(hexMode)return;
   const k=hunks[h];if(!k)return;snap();
@@ -683,6 +690,7 @@ async function writeSide(sd,asNew){
   try{
     const data=(s.bom?'\ufeff':'')+getText(sd),w=await s.handle.createWritable();await w.write(data);await w.close();
     const nfile=await s.handle.getFile();s.buf=await nfile.arrayBuffer();s.enc='utf-8';s.dirty=false;s.fname=nfile.name;
+    if(s.mergeRes&&s.dirKey)await mtSave(s.dirKey.X,s.dirKey.k,s.lines,s.mtag||[]);
     afterSave(sd,nfile);if(s.mergeRes){s.mergeRes.applied=true;mgTable()}toast('已儲存 '+(s.dirKey?.k||s.fname)+(s.mergeRes?'（原檔已備份，可在「智能合併」裡恢復）':''));return true;
   }catch(e){toast('儲存失敗：'+e.message);return false}
 }
@@ -1378,12 +1386,13 @@ async function openItem(it){
   if(!t){t=newTab(it.k.slice(it.k.lastIndexOf('/')+1),key);t.tip=it.k}
   t.fileL=it.l;t.fileR=it.r;activate(t.id);
   await loadFile('L',it.l,it.l?it.k:'（左側沒有此檔）',M.L.fh.get(it.k),{X:'L',k:it.k});await loadFile('R',it.r,it.r?it.k:'（右側沒有此檔）',M.R.fh.get(it.k),{X:'R',k:it.k});
+  for(const X of['L','R'])S[X].mtag=S[X].loaded&&!S[X].bin?await mtLoad(X,it.k,S[X].lines):null;
   undo=[];busy();later();sessLater();
 }
 /* expanding a folder moves its pending scan work to the front of the queue */
 function prioritize(p){for(const X of['L','R']){const m=M[X];if(m.done)continue;if(m.worker){m.worker.postMessage({cmd:'prio',p});continue}(m.prio??=[]).push(p);for(let i=m.qi;i<m.q.length;i++){const t=m.q[i];if(!t.taken&&(t.p===p||t.p.startsWith(p+'/')))m.pq.push(t)}}}
 function setOpen(p,on){if(on){DS.open.add(p);prioritize(p);for(const X of['L','R'])if(!M[X].userPaused)scanAllow(X,p,false)}else DS.open.delete(p);renderDir()}
-const showSel=()=>{for(const tr of $('#dt tbody').rows)tr.classList.toggle('sel',DS.selSet.has(tr.dataset.id));const n=DS.selSet.size;$('#bCpL').disabled=$('#bCpR').disabled=!n};
+const showSel=()=>{for(const tr of $('#dt tbody').rows)tr.classList.toggle('sel',DS.selSet.has(tr.dataset.id));const n=DS.selSet.size;$('#bCpL').disabled=$('#bCpR').disabled=!n;const bm=$('#bMerge');bm.lastChild.textContent=n?`智能合併選取(${n})`:'智能合併';bm.title=n?`智能合併選取的 ${n} 個項目（資料夾會合併底下所有檔案）`:'把新版合併進舊版 repo，受保護作者 check in 的行不會被拿掉'};
 const selId=(id,ev)=>{
   if(ev&&(ev.ctrlKey||ev.metaKey)){DS.selSet.has(id)?DS.selSet.delete(id):DS.selSet.add(id);DS.sel=id}
   else if(ev&&ev.shiftKey&&DS.sel){const I=DS.ids,a=I.indexOf(DS.sel),b=I.indexOf(id);if(a>=0&&b>=0){DS.selSet=new Set(I.slice(Math.min(a,b),Math.max(a,b)+1))}}
@@ -1888,6 +1897,7 @@ async function bkRestore(man){
       const ps=f.path.split('/'),name=ps.pop(),dir=await dirH(root,ps.join('/'),true);
       if(f.existed){const src=await(await man.h.getFileHandle('f'+f.idx)).getFile(),fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(src);await w.close()}
       else{try{await dir.removeEntry(name)}catch(e){}}
+      try{await kv('mt:'+m.name+'|'+f.path,null)}catch(e){}
       n++;
     }catch(e){err++;console.warn('restore',f.path,e)}
   }
@@ -1906,14 +1916,15 @@ async function mgBkShow(){
 }
 /* ---------- dialog ---------- */
 const KIND={auto:['自動合併','ok'],keep:['保留舊版','pz'],conf:['有衝突','err'],add:['新增','ok'],del:['刪除','ok'],keepdel:['保留（受保護）','pz'],bin:['需手動（二進位）','err'],same:['相同','pz']};
-async function mgOpen(){
+async function mgOpen(auto){
   const dlg=$('#dlgMerge');
   if(!M.L.loaded||!M.R.loaded){toast('請先在左右兩側各開啟一個資料夾');return}
   if(!MG.old){const gl=await hasGit('L'),gr=await hasGit('R');MG.old=gl&&!gr?'L':gr&&!gl?'R':gl?'L':'R'}
   $('#mgPat').value=MG.cfg.pats;$('#mgWT').checked=MG.cfg.wt;$('#mgAdd').checked=MG.cfg.add;$('#mgDel').checked=MG.cfg.del;
   $('#mgScope').innerHTML=`<option value="all">全部檔案</option>${DS.selSet.size?`<option value="sel">選取的 ${DS.selSet.size} 個項目</option>`:''}<option value="path">指定檔案 / 資料夾…</option>`;
   $('#mgScope').value=DS.selSet.size?'sel':MG.cfg.scope==='path'&&MG.cfg.path?'path':'all';$('#mgPath').value=MG.cfg.path||'';$('#mgPathW').hidden=$('#mgScope').value!=='path';aiFill();
-  mgSides();dlg.showModal();mgRepoInfo();mgBkShow();
+  mgSides();dlg.showModal();const ri=mgRepoInfo();mgBkShow();
+  if(auto&&DS.selSet.size){await ri;if(!$('#mgGit').classList.contains('err'))$('#mgRun').click()}
 }
 function mgSides(){
   $('#mgOld').innerHTML=['L','R'].map(X=>`<option value="${X}">${sideName(X)}側：${esc(M[X].name||'—')}</option>`).join('');$('#mgOld').value=MG.old;
@@ -1935,7 +1946,20 @@ $('#mgScope').addEventListener('change',()=>{});
 $('#mgOld').onchange=e=>{MG.old=e.target.value;MG.res=[];mgSides();mgRepoInfo();mgTable()};
 $('#mgPat').oninput=e=>{MG.cfg.pats=e.target.value;mgSave()};
 for(const [id,k] of[['mgWT','wt'],['mgAdd','add'],['mgDel','del']])$('#'+id).onchange=e=>{MG.cfg[k]=e.target.checked;mgSave()};
-$('#bMerge').onclick=mgOpen;
+$('#bMerge').onclick=()=>mgOpen(true);
+/* right-click a file or folder in the tree -> smart merge it */
+$('#dt tbody').addEventListener('contextmenu',e=>{
+  const tr=e.target.closest('tr[data-id]');if(!tr||tr.dataset.id[0]==='p')return;e.preventDefault();
+  if(!DS.selSet.has(tr.dataset.id))selId(tr.dataset.id);
+  const n=DS.selSet.size,one=n===1?(tr.dataset.d!=null?'這個資料夾（含底下所有檔案）':'這個檔案'):`選取的 ${n} 個項目`;
+  const mn=$('#ctx');mn.innerHTML=`<button data-cm="merge">智能合併${one}</button><button data-cm="open">${tr.dataset.d!=null?'展開 / 收合':'開啟比對'}</button>`;
+  mn.hidden=false;mn.style.left=Math.min(e.clientX,innerWidth-mn.offsetWidth-8)+'px';mn.style.top=Math.min(e.clientY,innerHeight-mn.offsetHeight-8)+'px';
+  mn.onclick=ev=>{const b=ev.target.closest('[data-cm]');mn.hidden=true;if(!b)return;
+    if(b.dataset.cm==='merge')mgOpen(true);
+    else if(tr.dataset.d!=null){const k=DS.dl[+tr.dataset.d];setOpen(k.p,!DS.open.has(k.p))}else openItem(DS.byIx[+tr.dataset.i])};
+});
+addEventListener('mousedown',e=>{if(!e.target.closest('#ctx'))$('#ctx').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#ctx').hidden=true});
 /* authors from git log, to pick who is protected */
 $('#mgAuthors').onclick=async()=>{
   const el=$('#mgAuth');el.innerHTML='<p class="hint">讀取 git log…</p>';
@@ -1955,10 +1979,12 @@ $('#mgRun').onclick=async()=>{
   const RX=patList();if(!RX.length&&!MG.cfg.wt){toast('保護名單是空的：所有差異都會直接用新版');}
   const sc=$('#mgScope').value;MG.cfg.scope=sc;MG.cfg.path=$('#mgPath').value;mgSave();
   if(sc==='path'){if(!normP(MG.cfg.path)){toast('請輸入要合併的檔案或資料夾路徑');$('#mgPath').focus();return}await mgDirect(MG.cfg.path)}
+  const pp=normP(MG.cfg.path||''),wd=sc==='sel'?[...DS.selSet].filter(id=>id[0]==='d').map(id=>id.slice(1)):sc==='path'&&pp&&!/[*?]/.test(pp)&&(M.L.dirs.has(pp)||M.R.dirs.has(pp))?[pp]:[];
+  if(wd.length&&!await mgLoadDirs(wd))return;
   const inS=scopeTest(sc==='path'?MG.cfg.path:''),items=sc==='sel'?selectedItems():[...IT.values()].filter(it=>inS(it.k));
   if(!items.length){toast(sc==='path'?'找不到這個路徑：請確認路徑正確，或先在樹狀圖展開那個資料夾讓它讀進來':'範圍內沒有檔案');return}
   const todo=items.filter(it=>(it[kx]&&it[ky])||(it[ky]&&!it[kx])||(it[kx]&&!it[ky]&&MG.cfg.del));
-  const pendScan=['L','R'].some(Z=>M[Z].loaded&&!M[Z].done);
+  const pendScan=sc==='all'&&['L','R'].some(Z=>M[Z].loaded&&!M[Z].done);
   MG.res=[];MG.stop=false;MG.running=true;$('#mgApply').disabled=true;$('#mgStop').hidden=false;const t0=performance.now();
   try{
     for(let n=0;n<todo.length&&!MG.stop;n++){
@@ -1993,6 +2019,14 @@ $('#mgRun').onclick=async()=>{
   mgTable();
 };
 $('#mgStop').onclick=()=>{MG.stop=true};
+async function mgLoadDirs(ps){
+  const under=(d,p)=>d===p||d.startsWith(p+'/');
+  for(const p of ps){prioritize(p);for(const X of['L','R'])if(M[X].loaded&&!M[X].done)scanAllow(X,p,true)}
+  const left=()=>{let n=0;for(const X of['L','R']){const m=M[X];if(!m.loaded||m.done)continue;for(const d of m.dirs)if(ps.some(p=>under(d,p))&&!m.scanned.has(d))n++}return n};
+  MG.stop=false;$('#mgStop').hidden=false;const t0=Date.now();
+  for(let n;(n=left())&&!MG.stop;){if(['L','R'].some(X=>M[X].userPaused)){toast('資料夾讀取已暫停，請先按「繼續」');break}$('#mgSt').textContent=`先把選取的資料夾讀完：還有 ${nf(n)} 個子資料夾（${((Date.now()-t0)/1000).toFixed(0)} 秒）`;await new Promise(r=>setTimeout(r,250))}
+  $('#mgStop').hidden=true;return!MG.stop&&!left();
+}
 function mgTable(){
   const el=$('#mgRes');if(!MG.res.length){el.innerHTML='';return}
   const order={conf:0,bin:1,auto:2,add:3,del:4,keep:5,keepdel:6};
@@ -2024,6 +2058,7 @@ async function mgWriteOne(r,how){
     else{
       const data=how==='take'||r.kind==='add'?w:joinText(r.lines,r.fmt);
       const fh=await writeAt(root,r.k,data),nf_=await fh.getFile();M[X].fh.set(r.k,fh);
+      if(r.kind==='add'){const T=await readTextFile(w);if(T)await mtSave(X,r.k,T.lines,T.lines.map(()=>'n'))}else if(how!=='take')await mtSave(X,r.k,r.lines,r.tag);
       let p=dirOf(r.k);while(p&&!M[X].dirs.has(p)){M[X].dirs.add(p);M[X].scanned.add(p);ensureDir(p);p=dirOf(p)}
       if(!M[X].files.has(r.k))M[X].count++;it.s='scan';addFile(X,r.k,nf_);
     }
@@ -2043,6 +2078,13 @@ $('#mgApply').onclick=async()=>{
 function mgMarkDir(){
   for(const X of['L','R']){const b=$('#n'+X).parentElement,on=!!MG.old;b.classList.toggle('mg-old',on&&X===MG.old);b.classList.toggle('mg-new',on&&X!==MG.old);b.dataset.mg=X===MG.old?'舊版':'新版'}
 }
+const mtKey=(X,k)=>'mt:'+M[X].name+'|'+k;
+async function mtSave(X,k,lines,tags){try{await kv(mtKey(X,k),tags&&tags.some(Boolean)?{lines,tags,t:Date.now()}:null)}catch(e){}}
+async function mtLoad(X,k,cur){
+  let rec;try{rec=await kv(mtKey(X,k))}catch(e){return null}if(!rec)return null;
+  const out=new Array(cur.length).fill(null);for(const [o,i,j] of diff(rec.lines,cur))if(o===0)out[j]=rec.tags[i];
+  return out.some(Boolean)?out:null;
+}
 /* ---------- conflict tab ---------- */
 function mgPick(t,c,lines,org,label,tags){
   keepBlame=true;snap();keepBlame=false;
@@ -2057,7 +2099,7 @@ async function openMergeTab(r){
   if(t&&t.mres===r){activate(t.id);return}
   if(!t){t=newTab('合併 '+r.k.slice(r.k.lastIndexOf('/')+1),key);t.tip='智能合併：'+r.k}
   t.mres=r;activate(t.id);
-  await loadFile('L',it[kOf(Y)],'新版：'+r.k);
+  await loadFile('L',it[kOf(Y)],'新版：'+r.k);S.L.mtag=null;
   await loadFile('R',it[kOf(X)],'合併結果（寫回舊版）：'+r.k,M[X].fh.get(r.k),{X,k:r.k});
   S.R.lines=r.lines.slice();S.R.blame=r.org.slice();S.R.mtag=(r.tag||r.lines.map(()=>null)).slice();S.R.dirty=!r.applied&&r.kind!=='keep';S.R.mergeRes=r;
   t.merge={conf:r.conf.map(c=>({...c}))};undo=[];
@@ -2065,10 +2107,17 @@ async function openMergeTab(r){
   if(AIS.auto&&aiKey()&&t.merge.conf.length)setTimeout(()=>aiAll(t),60);
 }
 function mbarShow(){
-  const t=curTab(),bar=$('#mbar');for(const x of['L','R'])$('#p'+x).parentElement.classList.remove('mg-new','mg-old');if(!t||!t.merge||hexMode){bar.hidden=true;return}
+  const t=curTab(),bar=$('#mbar');for(const x of['L','R'])$('#p'+x).parentElement.classList.remove('mg-new','mg-old');
+  if(t&&!t.merge&&!hexMode&&(S.L.mtag||S.R.mtag)){
+    const X=S.L.mtag?'L':'R',cnt=k=>S[X].mtag.filter(v=>v===k).length;bar.hidden=false;
+    $('#p'+X).parentElement.classList.add('mg-old');$('#p'+X).parentElement.dataset.mg='合併過';
+    bar.innerHTML=`<div class="mbh"><b>這個檔案做過智能合併</b><span>${X==='L'?'左':'右'}側每一行的來源：</span><span class="lgd"><i style="background:var(--mgN)"></i>新版合併進來 <b>${cnt('n')}</b> 行</span>${cnt('p')?`<span class="lgd"><i style="background:var(--mgO)"></i>原本的 code（受保護）<b>${cnt('p')}</b> 行</span>`:''}${cnt('c')?`<span class="lgd"><i style="background:var(--mgC)"></i>衝突時保留的原本 code <b>${cnt('c')}</b> 行</span>`:''}${cnt('a')?`<span class="lgd"><i style="background:var(--mgA)"></i>AI 建議 <b>${cnt('a')}</b> 行</span>`:''}<span class="lgd">沒標色＝原本的 code，新舊版一樣</span></div>`;
+    return;
+  }
+  if(!t||!t.merge||hexMode){bar.hidden=true;return}
   const C=t.merge.conf,left=C.filter(c=>!c.done).length;bar.hidden=false;
   $('#pL').parentElement.classList.add('mg-new');$('#pL').parentElement.dataset.mg='新版';$('#pR').parentElement.classList.add('mg-old');$('#pR').parentElement.dataset.mg='舊版 ← 合併結果';
-  bar.innerHTML=`<div class="mbh"><b>智能合併</b><span>${C.length?left?`還有 <b>${left}</b> / ${C.length} 個衝突`:`${C.length} 個衝突都處理完了，按「儲存」寫回舊版`:'沒有衝突，按「儲存」寫回舊版'}</span></div><div class="mbh"><span><span class="bdg new">新版</span> 左側 <b style="color:var(--mgN)">➜ 合併進 ➜</b> 右側 <span class="bdg old">舊版</span>（按 Ctrl+S 寫回舊版）</span><span class="lgd"><i style="background:var(--mgN)"></i>從新版帶進來</span><span class="lgd"><i style="background:var(--mgO)"></i>保留舊版（受保護）</span><span class="lgd"><i style="background:var(--mgC)"></i>衝突，還是舊版內容</span><span class="lgd"><i style="background:var(--mgA)"></i>AI 建議</span><span class="lgd">沒標色＝兩邊一樣</span></div>`+
+  bar.innerHTML=`<div class="mbh"><b>智能合併</b><span>${C.length?left?`還有 <b>${left}</b> / ${C.length} 個衝突`:`${C.length} 個衝突都處理完了，按「儲存」寫回舊版`:'沒有衝突，按「儲存」寫回舊版'}</span></div><div class="mbh"><span><span class="bdg new">新版</span> 左側 <b style="color:var(--mgN)">➜ 合併進 ➜</b> 右側 <span class="bdg old">舊版</span>（按 Ctrl+S 寫回舊版）</span><span class="lgd"><i style="background:var(--mgN)"></i>新版合併進來</span><span class="lgd"><i style="background:var(--mgO)"></i>原本的 code（受保護）</span><span class="lgd"><i style="background:var(--mgC)"></i>衝突，目前是原本的 code</span><span class="lgd"><i style="background:var(--mgA)"></i>AI 建議</span><span class="lgd">沒標色＝原本的 code，新舊版一樣</span></div>`+
     C.map((c,i)=>`<div class="mc${c.done?' done':''}"><span class="mn">#${i+1}</span><span class="mi">右側第 ${c.start+1}${c.len>1?'–'+(c.start+c.len):''} 行 · ${c.infos.map(x=>esc(infText(x))).join('<br>')}</span><span class="ma">${c.done?`<span class="hint ok">✓ ${c.done}</span><button class="btn" data-mgo="${i}">跳到</button>`:`<button class="btn" data-mgo="${i}">跳到</button><button class="btn" data-mc="${i}" data-how="new">用新版</button><button class="btn" data-mc="${i}" data-how="old">保留舊版</button><button class="btn" data-mc="${i}" data-how="no">新版＋舊版</button><button class="btn" data-mc="${i}" data-how="on">舊版＋新版</button><button class="btn" data-ai="${i}">AI 建議</button>`}</span><div class="mai" id="mai${i}" hidden></div></div>`).join('')+(left>1?'':'');
   C.forEach((c,i)=>{if(c.ai)mbarAI(t,i)});
 }
