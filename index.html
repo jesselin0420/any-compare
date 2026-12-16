@@ -111,6 +111,7 @@ td.x{background:repeating-linear-gradient(135deg,var(--gut) 0 4px,transparent 4p
 tr.t-chg td.t{background:var(--chg);color:var(--dif)}
 tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--orpT)}
 tr.t-eqx td.t{color:var(--unim)}
+#grid span.ig{color:var(--mute)}tr.t-skp td.t{color:var(--mute)}
 mark{background:var(--chgw);color:inherit}
 tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
 #grid td.t{user-select:text;cursor:text}#grid td.n{cursor:default}
@@ -172,7 +173,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
-    <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
+    <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼、忽略 log 時間、比對起點"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
   </div>
   <div class="fb" id="fbar" hidden>
     <input type="text" id="fq" placeholder="搜尋文字（Enter 下一個，Shift+Enter 上一個）" spellcheck="false">
@@ -378,6 +379,12 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <h3>不重要的差異（以藍字顯示，不算差異區段）</h3>
     <div class="row"><label class="chk"><input type="checkbox" id="cWs">忽略空白的差異</label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="cCs">忽略大小寫</label></div>
+    <h3>Log 比對</h3>
+    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
+      <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
+    <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
+      <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
+    <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。</p>
     <h3>讀取</h3>
     <div class="row"><span>檔案編碼（有 BOM 時以 BOM 為準）</span><select id="sEnc"><option value="utf-8">UTF-8</option><option value="big5">Big5</option><option value="gbk">GBK</option><option value="shift_jis">Shift-JIS</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1252">Latin-1</option></select></div>
   </div>
@@ -472,11 +479,11 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.8 · 2026-12-16';
+const VER='v4.9 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
-let opt={ws:false,cs:false,view:'all',enc:'utf-8'};
+let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:''};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
@@ -559,9 +566,29 @@ async function loadFile(sd,f,label,handle,dirKey){
   s.bin=!bom&&u.includes(0);
   if(s.bin||s.buf.byteLength>BIG){s.lines=[];s.eol='\n';s.fin=false;s.enc=''}else setText(sd,decode(sd));
 }
-const key=s=>{let t=s;if(opt.ws)t=t.replace(/\s+/g,' ').trim();if(opt.cs)t=t.toLowerCase();return t};
+/* the part of each line that is not compared (boot-log time stamps and the like) */
+let igRx=null;
+function buildIg(){
+  igRx=null;const m=opt.ig;
+  try{if(m==='linux')igRx=/\[\s*\d+\.\d+\]\s?/;
+    else if(m==='date')igRx=/^(?:[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s?/;
+    else if(m==='re'&&opt.igRe)igRx=new RegExp(opt.igRe)}catch(e){igRx=null}
+}
+function igSpan(s){
+  if(opt.ig==='n'){const n=Math.min(s.length,Math.max(0,opt.igN|0));return n?[0,n]:null}
+  if(!igRx)return null;const m=igRx.exec(s);return m&&m[0]?[m.index,m.index+m[0].length]:null;
+}
+const strip=s=>{const g=igSpan(s);return g?s.slice(0,g[0])+s.slice(g[1]):s};
+const igHtml=s=>{const g=igSpan(s);return g?esc(s.slice(0,g[0]))+'<span class="ig">'+esc(s.slice(g[0],g[1]))+'</span>'+esc(s.slice(g[1])):esc(s)};
+const key=s=>{let t=strip(s);if(opt.ws)t=t.replace(/\s+/g,' ').trim();if(opt.cs)t=t.toLowerCase();return t};
 const TK=/\s+|[A-Za-z0-9_]+|[^\s]/gu;
 function inline(a,b){
+  const ga=igSpan(a),gb=igSpan(b);
+  if(ga||gb){const sp=(t,g)=>g?[t.slice(0,g[0]),t.slice(g[0],g[1]),t.slice(g[1])]:[t,'',''],A=sp(a,ga),B=sp(b,gb),w=t=>t?'<span class="ig">'+esc(t)+'</span>':'';
+    const [l0,r0]=inline0(A[0],B[0]),[l1,r1]=inline0(A[2],B[2]);return[l0+w(A[1])+l1,r0+w(B[1])+r1]}
+  return inline0(a,b);
+}
+function inline0(a,b){
   if(a.length+b.length>6000)return[esc(a),esc(b)];
   const ta=a.match(TK)||[],tb=b.match(TK)||[],kf=t=>/^\s+$/.test(t)&&opt.ws?' ':opt.cs?t.toLowerCase():t;
   let L='',R='',ml='',mr='';
@@ -569,8 +596,20 @@ function inline(a,b){
   for(const [o,i,j] of diff(ta.map(kf),tb.map(kf))){if(o===0){fl();L+=esc(ta[i]);R+=esc(tb[j])}else if(o===1)ml+=ta[i];else mr+=tb[j]}
   fl();return[L,R];
 }
+/* where both sides start being compared: the first common line, or the first line containing a text */
+let START={sa:0,sb:0,miss:false};
+function startAt(a,b){
+  if(opt.st==='text'&&opt.stT){const f=x=>x.findIndex(t=>t.includes(opt.stT)),i=f(a),j=f(b);return i>=0&&j>=0?{sa:i,sb:j,miss:false}:{sa:0,sb:0,miss:true}}
+  if(opt.st==='auto'&&a.length&&b.length){const m=new Map;b.forEach((t,j)=>{const k=key(t);if(k.trim()&&!m.has(k))m.set(k,j)});
+    for(let i=0;i<a.length;i++){const k=key(a[i]);if(k.trim()&&m.has(k))return{sa:i,sb:m.get(k),miss:false}}return{sa:0,sb:0,miss:true}}
+  return{sa:0,sb:0,miss:false};
+}
 function compute(){
-  const a=S.L.lines,b=S.R.lines;rows=[];hunks=[];let dl=[],il=[],ca=0,cb=0;
+  const a=S.L.lines,b=S.R.lines;rows=[];hunks=[];
+  START=startAt(a,b);const {sa,sb}=START,np=Math.max(sa,sb);
+  /* lines before the start point: shown dimmed, bottom-aligned so the start lines meet, never compared */
+  for(let k=0;k<np;k++){const l=k-(np-sa),r=k-(np-sb);rows.push({t:'skp',l:l>=0?l:null,r:r>=0?r:null,h:-1})}
+  let dl=[],il=[],ca=sa,cb=sb;
   const flush=()=>{
     if(!dl.length&&!il.length)return;
     const h=hunks.length,n=Math.max(dl.length,il.length);
@@ -578,8 +617,9 @@ function compute(){
     for(let k=0;k<n;k++){const l=k<dl.length?dl[k]:null,r=k<il.length?il[k]:null;rows.push({t:l!=null&&r!=null?'chg':l!=null?'del':'ins',l,r,h,first:k===0})}
     ca+=dl.length;cb+=il.length;dl=[];il=[];
   };
-  for(const [o,i,j] of diff(a.map(key),b.map(key))){
-    if(o===0){flush();rows.push({t:a[i]===b[j]?'eq':'eqx',l:i,r:j,h:-1});ca=i+1;cb=j+1}
+  for(let [o,i,j] of diff(a.slice(sa).map(key),b.slice(sb).map(key))){
+    if(i>=0)i+=sa;if(j>=0)j+=sb;
+    if(o===0){flush();rows.push({t:strip(a[i])===strip(b[j])?'eq':'eqx',l:i,r:j,h:-1});ca=i+1;cb=j+1}
     else if(o===1)dl.push(i);else il.push(j);
   }
   flush();
@@ -603,11 +643,11 @@ function render(keepCur){
   const gapRow=()=>{if(gap){h+=`<tr class="gap"><td colspan="5">⋯ 隱藏 ${gap} 行</td></tr>`;gap=0}};
   rows.forEach((r,i)=>{
     if(!keep[i]){gap++;return}gapRow();
-    let lt=r.l!=null?esc(a[r.l]):'',rt=r.r!=null?esc(b[r.r]):'';
+    let lt=r.l!=null?igHtml(a[r.l]):'',rt=r.r!=null?igHtml(b[r.r]):'';
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
     const ml=r.l!=null&&S.L.mtag?S.L.mtag[r.l]:null;
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"><td class="n${ml?' mt-'+ml:''}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
+    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"${r.t==='skp'?' title="比對起點之前，不比對"':''}><td class="n${ml?' mt-'+ml:''}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
@@ -618,7 +658,8 @@ function render(keepCur){
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function status(){
   const N=rows.length,ex=rows.some(r=>r.t==='eqx');
-  $('#sbT1').innerHTML=!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`;
+  const st=START.miss?(opt.st==='text'?' · 找不到起點文字，從第一行比對':' · 兩邊沒有相同的行，從第一行比對'):START.sa||START.sb?` · 從 左 ${START.sa+1}／右 ${START.sb+1} 行開始比對`:'';
+  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'');
   const r=rows[selI];
   $('#sbT2').textContent=(cur>=0?`區段 ${cur+1} / ${hunks.length}`:'')+(r?`${cur>=0?' · ':''}第 ${r.l!=null?r.l+1:'–'} / ${r.r!=null?r.r+1:'–'} 行`:'');
   $('#sbTL').textContent=sideInfo('L');$('#sbTR').textContent=sideInfo('R');
@@ -1068,6 +1109,14 @@ $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else
 $('#bRules').onclick=()=>$('#dlgR').showModal();
 const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();invalidate();if(!editing)render()}};
 bind('cWs','ws');bind('cCs','cs');
+{const reOpt=()=>{saveOpt();invalidate();if(!editing)render()},vis=()=>{$('#iIgN').hidden=opt.ig!=='n';$('#iIgRe').hidden=opt.ig!=='re';$('#iStT').hidden=opt.st!=='text'};
+  $('#sIg').value=opt.ig;$('#iIgN').value=opt.igN;$('#iIgRe').value=opt.igRe;$('#sSt').value=opt.st;$('#iStT').value=opt.stT;buildIg();vis();
+  let tm=0;const later2=f=>{clearTimeout(tm);tm=setTimeout(f,350)};
+  $('#sIg').onchange=e=>{opt.ig=e.target.value;buildIg();vis();reOpt()};
+  $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
+  $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
+  $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt()};
+  $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(reOpt)};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
