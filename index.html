@@ -489,13 +489,13 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <div class="row"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button></span></div>
     <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。右鍵某一行可「⚑ 設為起點」或加上顏色標記，會依檔名記住。</p>
 </div>
-<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button><button data-ck="0" class="ck" title="清除標記">✕</button></span><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button></span><button id="spK0" title="清除選取這幾行的顏色標記">清除標記</button><button id="spKA" title="清除兩個檔案的所有顏色標記">清除全部標記</button><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v4.12 · 2026-12-16';
+const VER='v4.13 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -847,7 +847,7 @@ function showPop(x,y){
   if(!SEL||hexMode)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
   let nl=0,nr=0;for(let i=a;i<=b;i++){if(rows[i].l!=null)nl++;if(rows[i].r!=null)nr++}
   const blk=!!SEL.block;
-  for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI','spK','spP'])$('#'+id).hidden=blk;$('#spPX').hidden=blk||(S.L.pin==null&&S.R.pin==null);
+  for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI','spK','spP'])$('#'+id).hidden=blk;{const any=S.L.marks?.size||S.R.marks?.size,k=SEL.side==='L'?'l':'r',m=S[SEL.side].marks;let here=false;for(let i=a;i<=b&&!here;i++){const li=rows[i][k];if(li!=null&&m?.has(li))here=true}$('#spK0').hidden=blk||!here;$('#spKA').hidden=blk||!any}$('#spPX').hidden=blk||(S.L.pin==null&&S.R.pin==null);
   if(blk){const [c0,c1]=colRange();$('#selInfo').textContent=`區塊 ${b-a+1} 行 × ${c1-c0} 欄（第 ${c0+1}${c1-c0>1?'–'+c1:''} 欄）`;$('#spL').textContent='← 複製到左';$('#spR').textContent='複製到右 →';$('#spL').title='用右側的區塊取代左側同一欄位';$('#spR').title='用左側的區塊取代右側同一欄位'}
   else $('#selInfo').textContent=SEL.txt?`已選${SEL.side==='L'?'左':'右'}側文字（${b-a+1} 行）`:`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
   $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
@@ -957,9 +957,12 @@ $('#grid').addEventListener('contextmenu',e=>{
 /* keep the text selection when a popup or toolbar button is pressed */
 for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
-$('#spK').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b||!SEL)return;const c=+b.dataset.ck,sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);ensureMarks(s);
+const markSel=c=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);ensureMarks(s);
   let n=0;for(let i=a;i<=z;i++){const li=rows[i][k];if(li==null)continue;if(c)s.marks.set(li,c);else s.marks.delete(li);n++}
   if(!n){toast('這一側沒有可標記的行');return}getSelection().removeAllRanges();saveMarks(s);hidePop();render(true);toast(c?`已標記 ${n} 行`:`已清除 ${n} 行的標記`)};
+$('#spK').onclick=e=>{const b=e.target.closest('[data-ck]');if(b)markSel(+b.dataset.ck)};$('#spK0').onclick=()=>markSel(0);
+const clearMarks=()=>{for(const sd of['L','R']){const s=S[sd];ensureMarks(s);s.marks.clear();saveMarks(s)}if(!editing)render(true);toast('已清除全部顏色標記')};
+$('#spKA').onclick=()=>{hidePop();clearMarks()};
 $('#spP').onclick=()=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);let li=null;for(let i=a;i<=z&&li==null;i++)li=rows[i][k];
   if(li==null){toast('這一側沒有可以當起點的行');return}ensureMarks(s);s.pin=li;saveMarks(s);getSelection().removeAllRanges();hidePop();render(true);
   const o=S[sd==='L'?'R':'L'];toast(o.pin==null?`${sd==='L'?'左':'右'}側起點設在第 ${li+1} 行；再到另一側右鍵設定，或讓它自動找相同的行`:startMsg().replace(/^ · /,''))};
@@ -1178,7 +1181,7 @@ const logState=()=>$('#bLog').setAttribute('aria-pressed',opt.ig!=='none'||opt.s
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
   $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt(true);if(opt.st==='text')$('#iStT').focus()};
-  $('#kClr').onclick=()=>{for(const sd of['L','R']){const s=S[sd];ensureMarks(s);s.marks.clear();saveMarks(s)}if(!editing)render(true);toast('已清除顏色標記')};
+  $('#kClr').onclick=()=>clearMarks();
   $('#kPin').onclick=()=>{clearPins();if(!editing)render(true);toast('已清除標記的起點')};
   $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>reOpt(true))};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
