@@ -113,7 +113,9 @@ tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--or
 tr.t-eqx td.t{color:var(--unim)}
 mark{background:var(--chgw);color:inherit}
 tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
-#grid{user-select:none}
+#grid td.t{user-select:text;cursor:text}#grid td.n{cursor:default}
+#grid tr.gap td,#grid td.m,#grid td.x,body.blockmode #grid td.t{user-select:none}
+#grid.selL tr>td:nth-child(n+3),#grid.selR tr>td:nth-child(-n+3){user-select:none}
 #grid tr.ms td.t,#grid tr.ms td.n{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
 #grid tr.ms.msa td.n{box-shadow:inset 0 2px var(--acc),inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
 #selPop{position:fixed;z-index:40;display:flex;gap:4px;align-items:center;padding:5px;background:var(--chrome);border:1px solid var(--rule);border-radius:5px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:12px}
@@ -470,7 +472,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.7 · 2026-12-08';
+const VER='v4.8 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -746,6 +748,7 @@ function paintSel(){
     if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=false;return;
   }
   ov.hidden=true;
+  if(SEL&&SEL.txt){for(const tr of $$('#grid tr.ms'))tr.classList.remove('ms','msa');if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=false;return}
   const a=SEL?Math.min(SEL.a,SEL.b):-1,b=SEL?Math.max(SEL.a,SEL.b):-2;
   for(const tr of $('#grid').tBodies[0]?.rows||[]){const i=+tr.dataset.i;const on=tr.dataset.i!=null&&i>=a&&i<=b;tr.classList.toggle('ms',on);tr.classList.toggle('msa',on&&i===a)}
   if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=!SEL&&!hunks[cur];
@@ -757,7 +760,7 @@ function showPop(x,y){
   const blk=!!SEL.block;
   for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI'])$('#'+id).hidden=blk;
   if(blk){const [c0,c1]=colRange();$('#selInfo').textContent=`區塊 ${b-a+1} 行 × ${c1-c0} 欄（第 ${c0+1}${c1-c0>1?'–'+c1:''} 欄）`;$('#spL').textContent='← 複製到左';$('#spR').textContent='複製到右 →';$('#spL').title='用右側的區塊取代左側同一欄位';$('#spR').title='用左側的區塊取代右側同一欄位'}
-  else $('#selInfo').textContent=`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
+  else $('#selInfo').textContent=SEL.txt?`已選${SEL.side==='L'?'左':'右'}側文字（${b-a+1} 行）`:`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
   $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
   const p=$('#selPop');p.hidden=false;const w=p.offsetWidth,h=p.offsetHeight;
   p.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';p.style.top=Math.max(6,Math.min(innerHeight-h-6,y+14))+'px';
@@ -776,15 +779,18 @@ function copySel(to){
   SEL=null;hidePop();render(true);toast(`已把 ${xs.length} 行複製到${to==='L'?'左':'右'}側（${ys.length?`取代 ${ys.length} 行`:'插入'}），按「儲存」寫回檔案`);
 }
 function selText(){
-  if(!SEL)return'';if(SEL.block){const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),[c0,c1]=colRange(),k=SEL.side==='L'?'l':'r',out=[];for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(blockOf(S[SEL.side].lines[rows[i][k]],c0,c1));return out.join('\n')}const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),sd=SEL.side,k=sd==='L'?'l':'r',out=[];
+  if(!SEL)return'';if(SEL.txt){const g=gridSel(true);return g?g.text:''}if(SEL.block){const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),[c0,c1]=colRange(),k=SEL.side==='L'?'l':'r',out=[];for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(blockOf(S[SEL.side].lines[rows[i][k]],c0,c1));return out.join('\n')}const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b),sd=SEL.side,k=sd==='L'?'l':'r',out=[];
   for(let i=a;i<=b;i++)if(rows[i][k]!=null)out.push(S[sd].lines[rows[i][k]]);return out.join('\n');
 }
 $('#grid').addEventListener('mousedown',e=>{
   if(e.button!==0||e.target.closest('button'))return;
   const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr)return;
   const ci=td.cellIndex;if(ci===2)return;const side=ci<2?'L':'R',i=+tr.dataset.i;
-  const blk=e.altKey||blockMode;
-  if(e.shiftKey&&SEL){SEL.b=i;if(SEL.block)SEL.c1=colAt(e.clientX)}
+  const blk=e.altKey||blockMode,gut=td.classList.contains('n'),g=$('#grid');actSide=side;
+  g.classList.toggle('selL',side==='L');g.classList.toggle('selR',side==='R');
+  if(!blk&&!gut){hidePop();if(SEL&&!SEL.txt){SEL=null;paintSel()}return}
+  getSelection().removeAllRanges();
+  if(e.shiftKey&&SEL&&!SEL.txt){SEL.b=i;if(SEL.block)SEL.c1=colAt(e.clientX)}
   else SEL=blk?{side,a:i,b:i,block:true,c0:0,c1:0}:{side,a:i,b:i};
   if(SEL.block&&!e.shiftKey){SEL.c0=SEL.c1=colAt(e.clientX)}
   dragSel={x:e.clientX,y:e.clientY,moved:false};paintSel();hidePop();e.preventDefault();
@@ -805,9 +811,65 @@ document.addEventListener('mouseup',e=>{
   let diffRow=false;for(let i=a;i<=b;i++)if(rows[i].h>=0){diffRow=true;break}
   if(SEL.block||d.moved||b>a||diffRow)showPop(e.clientX,e.clientY);else hidePop();
 });
+/* ---------- text selection inside one side, like Beyond Compare ---------- */
+let actSide='L',selRaf=0;
+function trAt(node,off,end){
+  const g=$('#grid'),tb=g.tBodies[0];if(!tb||!tb.rows.length)return null;const rs=tb.rows;
+  if(node===g)return end?rs[rs.length-1]:rs[0];
+  if(node===tb)return end?rs[Math.max(0,off-1)]:rs[Math.min(off,rs.length-1)];
+  const el=node.nodeType===1?node:node.parentElement;return el?.closest('#grid tbody tr')||null;
+}
+/* the browser selection mapped onto the file: side, row range, and the exact text (only rows on screen) */
+function gridSel(withText){
+  if(hexMode)return null;const s=getSelection();if(!s.rangeCount||s.isCollapsed)return null;
+  const r=s.getRangeAt(0),g=$('#grid');if(!g.contains(r.commonAncestorContainer))return null;
+  const sc=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement,td0=sc?.closest('#grid td');
+  const side=td0&&td0.cellIndex!==2?(td0.cellIndex<2?'L':'R'):g.classList.contains('selR')?'R':'L';
+  const t0=trAt(r.startContainer,r.startOffset,false),t1=trAt(r.endContainer,r.endOffset,true);if(!t0||!t1)return null;
+  const k=side==='L'?'l':'r',ci=side==='L'?1:4,lines=S[side].lines,pk=[];
+  for(let tr=t0;tr;tr=tr.nextElementSibling){
+    const td=tr.dataset.i!=null?tr.cells[ci]:null;
+    if(td&&!td.classList.contains('x')&&r.intersectsNode(td)){const i=+tr.dataset.i,li=rows[i]?.[k];if(li!=null)pk.push([i,li,td])}
+    if(tr===t1)break;
+  }
+  if(!pk.length)return null;
+  const toff=(td,node,off)=>{const q=document.createRange();q.selectNodeContents(td);q.setEnd(node,off);return q.toString().length};
+  const [,la,tdA]=pk[0],[,lb,tdB]=pk[pk.length-1];
+  const oa=tdA.contains(r.startContainer)?Math.min(toff(tdA,r.startContainer,r.startOffset),lines[la].length):0;
+  const ob=tdB.contains(r.endContainer)?Math.min(toff(tdB,r.endContainer,r.endOffset),lines[lb].length):lines[lb].length;
+  /* a selection that ends at the very start of a line (triple-click) does not take that line along */
+  const out={side,a:pk[0][0],b:pk.length>1&&ob===0?pk[pk.length-2][0]:pk[pk.length-1][0]};
+  if(withText)out.text=pk.length===1?lines[la].slice(oa,ob):[lines[la].slice(oa),...pk.slice(1,-1).map(p=>lines[p[1]]),lines[lb].slice(0,ob)].join('\n');
+  return out;
+}
+function selectSide(side){
+  const cs=$$(`#grid tbody tr[data-i]>td:nth-child(${side==='L'?2:5}):not(.x)`);if(!cs.length)return;
+  const g=$('#grid');g.classList.toggle('selL',side==='L');g.classList.toggle('selR',side==='R');
+  const r=document.createRange(),z=cs[cs.length-1];r.setStart(cs[0],0);r.setEnd(z,z.childNodes.length);
+  const s=getSelection();s.removeAllRanges();s.addRange(r);
+}
+document.addEventListener('selectionchange',()=>{
+  if(dragSel||selRaf)return;
+  selRaf=setTimeout(()=>{selRaf=0;if(dragSel||hexMode)return;const g=gridSel(false);
+    if(g){SEL={side:g.side,a:g.a,b:g.b,txt:true};paintSel()}else if(SEL&&SEL.txt){SEL=null;paintSel();hidePop()}},16);
+});
+/* Ctrl+C copies exactly the selected characters of one side, taken from the file, not the screen */
+document.addEventListener('copy',e=>{
+  if($('#vText').hidden||hexMode)return;const g=gridSel(true);if(!g)return;
+  e.preventDefault();e.clipboardData.setData('text/plain',g.text);
+});
+/* right-click: the selection menu (copy, copy to the other side, edit, insert) */
+$('#grid').addEventListener('contextmenu',e=>{
+  if(hexMode)return;const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||td.cellIndex===2)return;
+  e.preventDefault();const side=td.cellIndex<2?'L':'R',i=+tr.dataset.i;actSide=side;
+  if(!(SEL&&SEL.side===side&&i>=Math.min(SEL.a,SEL.b)&&i<=Math.max(SEL.a,SEL.b))){getSelection().removeAllRanges();SEL={side,a:i,b:i};paintSel()}
+  showPop(e.clientX,e.clientY-10);
+});
+/* keep the text selection when a popup or toolbar button is pressed */
+for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
 $('#spC').onclick=()=>{clip(selText());hidePop()};
-$('#spX').onclick=()=>{SEL=null;paintSel();hidePop()};
+$('#spX').onclick=()=>{SEL=null;getSelection().removeAllRanges();paintSel();hidePop()};
 $('#sc').addEventListener('scroll',()=>{if(!dragSel)hidePop()},{passive:true});
 /* ---------- search ---------- */
 const FIND={hits:[],i:-1,re:null};
@@ -964,8 +1026,8 @@ $('#blkT').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.meta
 $('#spE').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,false,$(`#grid tr[data-i="${b}"]`))};
 $('#spI').onclick=()=>{if(!SEL)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,true,$(`#grid tr[data-i="${b}"]`))};
 $('#grid').addEventListener('dblclick',e=>{
-  const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||e.target.closest('button'))return;
-  const ci=td.cellIndex;if(ci===2)return;const side=ci<2?'L':'R',i=+tr.dataset.i;
+  const td=e.target.closest('td.n'),tr=e.target.closest('tr[data-i]');if(!td||!tr)return;
+  const ci=td.cellIndex;const side=ci<2?'L':'R',i=+tr.dataset.i;
   SEL={side,a:i,b:i};paintSel();openBlock(side,i,i,false,tr);
 });
 $('#sc').addEventListener('scroll',()=>{if(BLK)closeBlock()},{passive:true});
@@ -1021,7 +1083,9 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();openFind()}
   else if(e.key==='F3'){e.preventDefault();if($('#fbar').hidden)openFind();else findNext(e.shiftKey?-1:1)}
   else if(e.key==='Escape'&&!$('#fbar').hidden&&!inField){closeFind()}
-  else if(e.key==='Escape'&&SEL){SEL=null;paintSel();hidePop()}
+  else if(e.key==='Escape'&&SEL){SEL=null;getSelection().removeAllRanges();paintSel();hidePop()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='a'&&!inField&&!hexMode){e.preventDefault();selectSide(actSide)}
+  else if(e.key==='F2'&&!inField&&!hexMode){e.preventDefault();if(SEL){const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);openBlock(SEL.side,a,b,false,$(`#grid tr[data-i="${b}"]`))}else if(selI>=0)openBlock(actSide,selI,selI,false,$(`#grid tr[data-i="${selI}"]`))}
   else if((e.ctrlKey||e.metaKey)&&e.key==='c'&&SEL&&!inField&&!getSelection().toString()){e.preventDefault();clip(selText())}
 });
 
