@@ -484,7 +484,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.10 · 2026-12-16';
+const VER='v4.11 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -604,7 +604,15 @@ function inline0(a,b){
 /* where both sides start being compared: the first common line, or the first line containing a text */
 let START={sa:0,sb:0,miss:false};
 function startAt(a,b){
-  if(opt.st==='text'&&opt.stT){const f=x=>x.findIndex(t=>t.includes(opt.stT)),i=f(a),j=f(b);return i>=0&&j>=0?{sa:i,sb:j,miss:false}:{sa:0,sb:0,miss:true}}
+  const q0=(opt.stT||'').trim();
+  if(opt.st==='text'&&q0){
+    /* case-insensitive, and a pasted time stamp (or whatever is ignored) does not have to match */
+    const q=q0.toLowerCase(),qs=strip(q0).trim().toLowerCase()||q,hit=t=>{const l=t.toLowerCase();return l.includes(q)||strip(t).toLowerCase().includes(qs)};
+    let i=a.findIndex(hit),j=b.findIndex(hit),one='';
+    /* found on one side only: take the same line (as compared) on the other side */
+    if(i>=0&&j<0){const k=key(a[i]);j=b.findIndex(t=>key(t)===k);one='L'}
+    else if(j>=0&&i<0){const k=key(b[j]);i=a.findIndex(t=>key(t)===k);one='R'}
+    return i>=0&&j>=0?{sa:i,sb:j,miss:false,one}:{sa:0,sb:0,miss:true,side:i>=0?'L':j>=0?'R':''}}
   if(opt.st==='auto'&&a.length&&b.length){const m=new Map;b.forEach((t,j)=>{const k=key(t);if(k.trim()&&!m.has(k))m.set(k,j)});
     for(let i=0;i<a.length;i++){const k=key(a[i]);if(k.trim()&&m.has(k))return{sa:i,sb:m.get(k),miss:false}}return{sa:0,sb:0,miss:true}}
   return{sa:0,sb:0,miss:false};
@@ -661,9 +669,14 @@ function render(keepCur){
   pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
+function startMsg(){
+  if(opt.st==='none'||opt.st==='text'&&!(opt.stT||'').trim())return'';
+  if(START.miss)return opt.st==='text'?(START.side?` · 起點文字只在${START.side==='L'?'左':'右'}側找到，另一側沒有相同的行，從第一行比對`:' · 兩側都找不到起點文字，從第一行比對'):' · 兩邊沒有相同的行，從第一行比對';
+  return` · 從 左 ${START.sa+1}／右 ${START.sb+1} 行開始比對`+(START.one?`（${START.one==='L'?'右':'左'}側用相同的行對齊）`:'');
+}
 function status(){
   const N=rows.length,ex=rows.some(r=>r.t==='eqx');
-  const st=START.miss?(opt.st==='text'?' · 找不到起點文字，從第一行比對':' · 兩邊沒有相同的行，從第一行比對'):START.sa||START.sb?` · 從 左 ${START.sa+1}／右 ${START.sb+1} 行開始比對`:'';
+  const st=startMsg();
   $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'');
   const r=rows[selI];
   $('#sbT2').textContent=(cur>=0?`區段 ${cur+1} / ${hunks.length}`:'')+(r?`${cur>=0?' · ':''}第 ${r.l!=null?r.l+1:'–'} / ${r.r!=null?r.r+1:'–'} 行`:'');
@@ -1120,14 +1133,14 @@ bind('cWs','ws');bind('cCs','cs');
   addEventListener('mousedown',e=>{if(!pop.hidden&&!e.target.closest('#logPop,#bLog'))pop.hidden=true});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)pop.hidden=true});}
 const logState=()=>$('#bLog').setAttribute('aria-pressed',opt.ig!=='none'||opt.st!=='none');
-{const reOpt=()=>{logState();saveOpt();invalidate();if(!editing)render()},vis=()=>{$('#iIgN').hidden=opt.ig!=='n';$('#iIgRe').hidden=opt.ig!=='re';$('#iStT').hidden=opt.st!=='text'};
+{const reOpt=(say)=>{logState();saveOpt();invalidate();if(!editing){render();if(say&&S.L.loaded&&S.R.loaded&&!hexMode){const m=startMsg().replace(/^ · /,'');if(m)toast(m)}}},vis=()=>{$('#iIgN').hidden=opt.ig!=='n';$('#iIgRe').hidden=opt.ig!=='re';$('#iStT').hidden=opt.st!=='text'};
   $('#sIg').value=opt.ig;$('#iIgN').value=opt.igN;$('#iIgRe').value=opt.igRe;$('#sSt').value=opt.st;$('#iStT').value=opt.stT;buildIg();vis();logState();
   let tm=0;const later2=f=>{clearTimeout(tm);tm=setTimeout(f,350)};
   $('#sIg').onchange=e=>{opt.ig=e.target.value;buildIg();vis();reOpt()};
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
-  $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt()};
-  $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(reOpt)};}
+  $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt(true);if(opt.st==='text')$('#iStT').focus()};
+  $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>reOpt(true))};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
