@@ -113,11 +113,11 @@ tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--or
 tr.t-eqx td.t{color:var(--unim)}
 #grid span.ig{color:var(--mute)}
 :root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
-#grid td.n.ck1{background:var(--k1);color:#000}#grid td.t.ck1{box-shadow:inset 3px 0 var(--k1),inset 0 0 0 100vmax color-mix(in srgb,var(--k1) 18%,transparent)}#selPop button.ck1{background:var(--k1)}
-#grid td.n.ck2{background:var(--k2);color:#000}#grid td.t.ck2{box-shadow:inset 3px 0 var(--k2),inset 0 0 0 100vmax color-mix(in srgb,var(--k2) 18%,transparent)}#selPop button.ck2{background:var(--k2)}
-#grid td.n.ck3{background:var(--k3);color:#000}#grid td.t.ck3{box-shadow:inset 3px 0 var(--k3),inset 0 0 0 100vmax color-mix(in srgb,var(--k3) 18%,transparent)}#selPop button.ck3{background:var(--k3)}
-#grid td.n.ck4{background:var(--k4);color:#000}#grid td.t.ck4{box-shadow:inset 3px 0 var(--k4),inset 0 0 0 100vmax color-mix(in srgb,var(--k4) 18%,transparent)}#selPop button.ck4{background:var(--k4)}
-#grid td.n.ck5{background:var(--k5);color:#000}#grid td.t.ck5{box-shadow:inset 3px 0 var(--k5),inset 0 0 0 100vmax color-mix(in srgb,var(--k5) 18%,transparent)}#selPop button.ck5{background:var(--k5)}
+#grid td.n.ck1{background:var(--k1);color:#000}#grid td.t.ck1{background:color-mix(in srgb,var(--k1) 42%,var(--bg));color:var(--ink)}#selPop button.ck1{background:var(--k1)}
+#grid td.n.ck2{background:var(--k2);color:#000}#grid td.t.ck2{background:color-mix(in srgb,var(--k2) 42%,var(--bg));color:var(--ink)}#selPop button.ck2{background:var(--k2)}
+#grid td.n.ck3{background:var(--k3);color:#000}#grid td.t.ck3{background:color-mix(in srgb,var(--k3) 42%,var(--bg));color:var(--ink)}#selPop button.ck3{background:var(--k3)}
+#grid td.n.ck4{background:var(--k4);color:#000}#grid td.t.ck4{background:color-mix(in srgb,var(--k4) 42%,var(--bg));color:var(--ink)}#selPop button.ck4{background:var(--k4)}
+#grid td.n.ck5{background:var(--k5);color:#000}#grid td.t.ck5{background:color-mix(in srgb,var(--k5) 42%,var(--bg));color:var(--ink)}#selPop button.ck5{background:var(--k5)}
 #grid td.n.pin{box-shadow:inset 0 2px var(--acc),inset 0 -2px var(--acc);font-weight:700;color:var(--acc)}#grid td.n.pin::before{content:'⚑';float:left}
 #selPop{flex-wrap:wrap;max-width:min(680px,calc(100vw - 12px))}#selPop .ckg{display:flex;gap:3px;align-items:center;padding:0 4px}#selPop button.ck{width:20px;height:20px;padding:0;border-radius:50%}
 .mck{position:absolute;width:3px;min-height:3px;pointer-events:none}.mck.l{left:0}.mck.r{right:0}
@@ -495,7 +495,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.13 · 2026-12-16';
+const VER='v4.14 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
