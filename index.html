@@ -111,7 +111,17 @@ td.x{background:repeating-linear-gradient(135deg,var(--gut) 0 4px,transparent 4p
 tr.t-chg td.t{background:var(--chg);color:var(--dif)}
 tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--orpT)}
 tr.t-eqx td.t{color:var(--unim)}
-#grid span.ig{color:var(--mute)}tr.t-skp td.t{color:var(--mute)}
+#grid span.ig{color:var(--mute)}
+:root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
+#grid td.n.ck1{background:var(--k1);color:#000}#grid td.t.ck1{box-shadow:inset 3px 0 var(--k1),inset 0 0 0 100vmax color-mix(in srgb,var(--k1) 18%,transparent)}#selPop button.ck1{background:var(--k1)}
+#grid td.n.ck2{background:var(--k2);color:#000}#grid td.t.ck2{box-shadow:inset 3px 0 var(--k2),inset 0 0 0 100vmax color-mix(in srgb,var(--k2) 18%,transparent)}#selPop button.ck2{background:var(--k2)}
+#grid td.n.ck3{background:var(--k3);color:#000}#grid td.t.ck3{box-shadow:inset 3px 0 var(--k3),inset 0 0 0 100vmax color-mix(in srgb,var(--k3) 18%,transparent)}#selPop button.ck3{background:var(--k3)}
+#grid td.n.ck4{background:var(--k4);color:#000}#grid td.t.ck4{box-shadow:inset 3px 0 var(--k4),inset 0 0 0 100vmax color-mix(in srgb,var(--k4) 18%,transparent)}#selPop button.ck4{background:var(--k4)}
+#grid td.n.ck5{background:var(--k5);color:#000}#grid td.t.ck5{box-shadow:inset 3px 0 var(--k5),inset 0 0 0 100vmax color-mix(in srgb,var(--k5) 18%,transparent)}#selPop button.ck5{background:var(--k5)}
+#grid td.n.pin{box-shadow:inset 0 2px var(--acc),inset 0 -2px var(--acc);font-weight:700;color:var(--acc)}#grid td.n.pin::before{content:'⚑';float:left}
+#selPop{flex-wrap:wrap;max-width:min(680px,calc(100vw - 12px))}#selPop .ckg{display:flex;gap:3px;align-items:center;padding:0 4px}#selPop button.ck{width:20px;height:20px;padding:0;border-radius:50%}
+.mck{position:absolute;width:3px;min-height:3px;pointer-events:none}.mck.l{left:0}.mck.r{right:0}
+tr.t-skp td.t{color:var(--mute)}
 mark{background:var(--chgw);color:inherit}
 tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
 #grid td.t{user-select:text;cursor:text}#grid td.n{cursor:default}
@@ -476,15 +486,16 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
       <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
-    <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。</p>
+    <div class="row"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button></span></div>
+    <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。右鍵某一行可「⚑ 設為起點」或加上顏色標記，會依檔名記住。</p>
 </div>
-<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button><button data-ck="0" class="ck" title="清除標記">✕</button></span><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v4.11 · 2026-12-16';
+const VER='v4.12 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -601,9 +612,25 @@ function inline0(a,b){
   for(const [o,i,j] of diff(ta.map(kf),tb.map(kf))){if(o===0){fl();L+=esc(ta[i]);R+=esc(tb[j])}else if(o===1)ml+=ta[i];else mr+=tb[j]}
   fl();return[L,R];
 }
+/* colour marks and a hand-picked start line per side, remembered by file name */
+function marksDB(){try{return JSON.parse(localStorage.getItem('cmp.marks')||'{}')}catch(e){return{}}}
+function ensureMarks(s){if(s.marks&&s.mkName===s.name)return;s.mkName=s.name;const o=s.name&&s.name!=='未命名'?marksDB()[s.name]:null;s.marks=new Map(o?.m||[]);s.pin=o?.pin??null}
+function saveMarks(s){
+  if(!s.name||s.name==='未命名')return;const db=marksDB();
+  if(!s.marks.size&&s.pin==null)delete db[s.name];else db[s.name]={m:[...s.marks],pin:s.pin,t:Date.now()};
+  const ks=Object.keys(db);if(ks.length>300)ks.sort((x,y)=>db[x].t-db[y].t).slice(0,ks.length-300).forEach(k=>delete db[k]);
+  try{localStorage.setItem('cmp.marks',JSON.stringify(db))}catch(e){}
+}
+const mkc=(sd,li)=>{if(li==null)return'';const s=S[sd],c=s.marks?.get(li);return(c?' ck'+c:'')+(s.pin===li?' pin':'')};
 /* where both sides start being compared: the first common line, or the first line containing a text */
 let START={sa:0,sb:0,miss:false};
 function startAt(a,b){
+  const pl=S.L.pin,pr=S.R.pin;
+  if(pl!=null||pr!=null){
+    let i=pl!=null&&pl<a.length?pl:-1,j=pr!=null&&pr<b.length?pr:-1;
+    if(i>=0&&j<0){const k=key(a[i]);j=b.findIndex(t=>key(t)===k)}else if(j>=0&&i<0){const k=key(b[j]);i=a.findIndex(t=>key(t)===k)}
+    return i>=0&&j>=0?{sa:i,sb:j,miss:false,man:true,one:pl!=null&&pr!=null?'':pl!=null?'L':'R'}:{sa:0,sb:0,miss:true,man:true,side:pl!=null?'L':'R'};
+  }
   const q0=(opt.stT||'').trim();
   if(opt.st==='text'&&q0){
     /* case-insensitive, and a pasted time stamp (or whatever is ignored) does not have to match */
@@ -619,7 +646,7 @@ function startAt(a,b){
 }
 function compute(){
   const a=S.L.lines,b=S.R.lines;rows=[];hunks=[];
-  START=startAt(a,b);const {sa,sb}=START,np=Math.max(sa,sb);
+  ensureMarks(S.L);ensureMarks(S.R);START=startAt(a,b);const {sa,sb}=START,np=Math.max(sa,sb);
   /* lines before the start point: shown dimmed, bottom-aligned so the start lines meet, never compared */
   for(let k=0;k<np;k++){const l=k-(np-sa),r=k-(np-sb);rows.push({t:'skp',l:l>=0?l:null,r:r>=0?r:null,h:-1})}
   let dl=[],il=[],ca=sa,cb=sb;
@@ -660,7 +687,7 @@ function render(keepCur){
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
     const ml=r.l!=null&&S.L.mtag?S.L.mtag[r.l]:null;
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"${r.t==='skp'?' title="比對起點之前，不比對"':''}><td class="n${ml?' mt-'+ml:''}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}">${rt}</td></tr>`;
+    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"${r.t==='skp'?' title="比對起點之前，不比對"':''}><td class="n${ml?' mt-'+ml:''}${mkc('L',r.l)}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}${mkc('L',r.l)}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}${mkc('R',r.r)}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}${mkc('R',r.r)}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
@@ -670,6 +697,7 @@ function render(keepCur){
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function startMsg(){
+  if(START.man)return START.miss?` · 標記的起點只在${START.side==='L'?'左':'右'}側，另一側沒有相同的行，從第一行比對`:` · 從標記的起點 左 ${START.sa+1}／右 ${START.sb+1} 行開始比對`+(START.one?`（${START.one==='L'?'右':'左'}側用相同的行對齊）`:'');
   if(opt.st==='none'||opt.st==='text'&&!(opt.stT||'').trim())return'';
   if(START.miss)return opt.st==='text'?(START.side?` · 起點文字只在${START.side==='L'?'左':'右'}側找到，另一側沒有相同的行，從第一行比對`:' · 兩側都找不到起點文字，從第一行比對'):' · 兩邊沒有相同的行，從第一行比對';
   return` · 從 左 ${START.sa+1}／右 ${START.sb+1} 行開始比對`+(START.one?`（${START.one==='L'?'右':'左'}側用相同的行對齊）`:'');
@@ -710,6 +738,8 @@ function drawMap(){
     for(const tr of g.tBodies[0]?.rows||[]){const c=tr.querySelector('td.t[class*="mt-"]'),k=c?c.className.match(/mt-(\w)/)[1]:null;
       if(!k){end();continue}const t=tr.offsetTop,b=t+tr.offsetHeight;if(run&&run.k===k&&t-run.b<2)run.b=b;else{end();run={k,t,b}}}
     end();}
+  /* colour marks: thin ticks at the left (left file) and right (right file) edge */
+  if(S.L.marks?.size||S.R.marks?.size)rows.forEach((r,i)=>{for(const [sd,k,c] of[['L','l','l'],['R','r','r']]){const v=r[k]!=null?S[sd].marks?.get(r[k]):0;if(!v)continue;const tr=g.querySelector(`tr[data-i="${i}"]`);if(tr)m+=`<div class="mck ${c}" style="top:${tr.offsetTop/H*100}%;background:var(--k${v})"></div>`}});
   $('#map').classList.toggle('hasmt',!!mt);
   $('#map').innerHTML=s+m+'<div class="vp"></div>';vp();
   const sc=$('#sc');document.documentElement.style.setProperty('--sbw',(sc.offsetWidth-sc.clientWidth)+'px');
@@ -817,7 +847,7 @@ function showPop(x,y){
   if(!SEL||hexMode)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
   let nl=0,nr=0;for(let i=a;i<=b;i++){if(rows[i].l!=null)nl++;if(rows[i].r!=null)nr++}
   const blk=!!SEL.block;
-  for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI'])$('#'+id).hidden=blk;
+  for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI','spK','spP'])$('#'+id).hidden=blk;$('#spPX').hidden=blk||(S.L.pin==null&&S.R.pin==null);
   if(blk){const [c0,c1]=colRange();$('#selInfo').textContent=`區塊 ${b-a+1} 行 × ${c1-c0} 欄（第 ${c0+1}${c1-c0>1?'–'+c1:''} 欄）`;$('#spL').textContent='← 複製到左';$('#spR').textContent='複製到右 →';$('#spL').title='用右側的區塊取代左側同一欄位';$('#spR').title='用左側的區塊取代右側同一欄位'}
   else $('#selInfo').textContent=SEL.txt?`已選${SEL.side==='L'?'左':'右'}側文字（${b-a+1} 行）`:`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
   $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
@@ -927,6 +957,14 @@ $('#grid').addEventListener('contextmenu',e=>{
 /* keep the text selection when a popup or toolbar button is pressed */
 for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
+$('#spK').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b||!SEL)return;const c=+b.dataset.ck,sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);ensureMarks(s);
+  let n=0;for(let i=a;i<=z;i++){const li=rows[i][k];if(li==null)continue;if(c)s.marks.set(li,c);else s.marks.delete(li);n++}
+  if(!n){toast('這一側沒有可標記的行');return}getSelection().removeAllRanges();saveMarks(s);hidePop();render(true);toast(c?`已標記 ${n} 行`:`已清除 ${n} 行的標記`)};
+$('#spP').onclick=()=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);let li=null;for(let i=a;i<=z&&li==null;i++)li=rows[i][k];
+  if(li==null){toast('這一側沒有可以當起點的行');return}ensureMarks(s);s.pin=li;saveMarks(s);getSelection().removeAllRanges();hidePop();render(true);
+  const o=S[sd==='L'?'R':'L'];toast(o.pin==null?`${sd==='L'?'左':'右'}側起點設在第 ${li+1} 行；再到另一側右鍵設定，或讓它自動找相同的行`:startMsg().replace(/^ · /,''))};
+const clearPins=()=>{for(const sd of['L','R']){const s=S[sd];ensureMarks(s);if(s.pin!=null){s.pin=null;saveMarks(s)}}};
+$('#spPX').onclick=()=>{clearPins();hidePop();render(true);toast('已取消標記的起點')};
 $('#spC').onclick=()=>{clip(selText());hidePop()};
 $('#spX').onclick=()=>{SEL=null;getSelection().removeAllRanges();paintSel();hidePop()};
 $('#sc').addEventListener('scroll',()=>{if(!dragSel)hidePop()},{passive:true});
@@ -1140,6 +1178,8 @@ const logState=()=>$('#bLog').setAttribute('aria-pressed',opt.ig!=='none'||opt.s
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
   $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt(true);if(opt.st==='text')$('#iStT').focus()};
+  $('#kClr').onclick=()=>{for(const sd of['L','R']){const s=S[sd];ensureMarks(s);s.marks.clear();saveMarks(s)}if(!editing)render(true);toast('已清除顏色標記')};
+  $('#kPin').onclick=()=>{clearPins();if(!editing)render(true);toast('已清除標記的起點')};
   $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>reOpt(true))};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
