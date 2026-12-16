@@ -119,6 +119,8 @@ tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
 #grid.selL tr>td:nth-child(n+3),#grid.selR tr>td:nth-child(-n+3){user-select:none}
 #grid tr.ms td.t,#grid tr.ms td.n{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
 #grid tr.ms.msa td.n{box-shadow:inset 0 2px var(--acc),inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 24%,transparent)}
+#logPop{position:fixed;z-index:41;width:min(560px,calc(100vw - 16px));padding:8px 12px;background:var(--chrome);border:1px solid var(--rule);border-radius:6px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:13px}
+#logPop .lh{display:flex;align-items:center;gap:8px;padding-bottom:4px}#logPop .lh .sp{flex:1}
 #selPop{position:fixed;z-index:40;display:flex;gap:4px;align-items:center;padding:5px;background:var(--chrome);border:1px solid var(--rule);border-radius:5px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:12px}
 #selPop span{padding:0 6px;color:var(--mute);white-space:nowrap}
 #selPop button{height:28px;padding:0 10px;border:1px solid var(--rule);background:var(--bg);border-radius:3px;cursor:pointer;white-space:nowrap}
@@ -173,7 +175,8 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bSwap" title="左右互換"><svg viewBox="0 0 20 20"><path d="M4 7h12M12 3l4 4-4 4M16 13H4M8 9l-4 4 4 4"/></svg>交換</button>
     <span class="tsep"></span>
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
-    <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼、忽略 log 時間、比對起點"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
+    <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
+    <button class="tbtn" id="bLog" aria-pressed="false" title="Log 比對：忽略每行的時間戳、從相同的行開始比對"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6v4l2.5 2"/></svg>Log</button>
   </div>
   <div class="fb" id="fbar" hidden>
     <input type="text" id="fq" placeholder="搜尋文字（Enter 下一個，Shift+Enter 上一個）" spellcheck="false">
@@ -379,12 +382,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <h3>不重要的差異（以藍字顯示，不算差異區段）</h3>
     <div class="row"><label class="chk"><input type="checkbox" id="cWs">忽略空白的差異</label></div>
     <div class="row"><label class="chk"><input type="checkbox" id="cCs">忽略大小寫</label></div>
-    <h3>Log 比對</h3>
-    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
-      <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
-    <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
-      <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
-    <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。</p>
+    <p class="hint">忽略 log 時間、比對起點：按工具列的「Log」。</p>
     <h3>讀取</h3>
     <div class="row"><span>檔案編碼（有 BOM 時以 BOM 為準）</span><select id="sEnc"><option value="utf-8">UTF-8</option><option value="big5">Big5</option><option value="gbk">GBK</option><option value="shift_jis">Shift-JIS</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1252">Latin-1</option></select></div>
   </div>
@@ -473,13 +471,20 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <div id="ctx" class="ctx" hidden></div>
 <div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
+<div id="logPop" hidden><div class="lh"><b>Log 比對</b><span class="sp"></span><button class="btn" id="logX">關閉</button></div>
+    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
+      <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
+    <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
+      <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
+    <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。</p>
+</div>
 <div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v4.9 · 2026-12-16';
+const VER='v4.10 · 2026-12-16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1109,8 +1114,14 @@ $('#bSwap').onclick=()=>{const t=S.L;S.L=S.R;S.R=t;if(editing)setEdit(true);else
 $('#bRules').onclick=()=>$('#dlgR').showModal();
 const bind=(id,k)=>{const c=$('#'+id);c.checked=!!opt[k];c.onchange=()=>{opt[k]=c.checked;saveOpt();invalidate();if(!editing)render()}};
 bind('cWs','ws');bind('cCs','cs');
-{const reOpt=()=>{saveOpt();invalidate();if(!editing)render()},vis=()=>{$('#iIgN').hidden=opt.ig!=='n';$('#iIgRe').hidden=opt.ig!=='re';$('#iStT').hidden=opt.st!=='text'};
-  $('#sIg').value=opt.ig;$('#iIgN').value=opt.igN;$('#iIgRe').value=opt.igRe;$('#sSt').value=opt.st;$('#iStT').value=opt.stT;buildIg();vis();
+{const pop=$('#logPop'),b=$('#bLog');
+  const place=()=>{const r=b.getBoundingClientRect();pop.style.top=(r.bottom+4)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left))+'px'};
+  b.onclick=()=>{pop.hidden=!pop.hidden;if(!pop.hidden)place()};$('#logX').onclick=()=>pop.hidden=true;
+  addEventListener('mousedown',e=>{if(!pop.hidden&&!e.target.closest('#logPop,#bLog'))pop.hidden=true});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)pop.hidden=true});}
+const logState=()=>$('#bLog').setAttribute('aria-pressed',opt.ig!=='none'||opt.st!=='none');
+{const reOpt=()=>{logState();saveOpt();invalidate();if(!editing)render()},vis=()=>{$('#iIgN').hidden=opt.ig!=='n';$('#iIgRe').hidden=opt.ig!=='re';$('#iStT').hidden=opt.st!=='text'};
+  $('#sIg').value=opt.ig;$('#iIgN').value=opt.igN;$('#iIgRe').value=opt.igRe;$('#sSt').value=opt.st;$('#iStT').value=opt.stT;buildIg();vis();logState();
   let tm=0;const later2=f=>{clearTimeout(tm);tm=setTimeout(f,350)};
   $('#sIg').onchange=e=>{opt.ig=e.target.value;buildIg();vis();reOpt()};
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
