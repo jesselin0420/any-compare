@@ -114,9 +114,9 @@ tr.t-eqx td.t{color:var(--unim)}
 #grid span.ig{color:var(--mute)}
 :root{--lk:light-dark(#dcf3ec,#17342e);--lkc:light-dark(#139276,#38c9a3)}
 #grid tr.skg td{cursor:pointer;color:var(--acc)}#grid tr.skg:hover td{background:var(--hov)}
-#grid tr.lk td.t:not(.x){background:var(--lk);color:var(--ink)}#grid tr.lk.t-del td.n:nth-child(1),#grid tr.lk.t-ins td.n:nth-child(4){box-shadow:inset -3px 0 var(--lkc)}
+#grid tr.lk td.t:not(.x),#grid tr.sm td.t:not(.x){background:var(--lk);color:var(--ink)}#grid tr.lk.t-del td.n:nth-child(1),#grid tr.lk.t-ins td.n:nth-child(4){box-shadow:inset -3px 0 var(--lkc)}
 #lkSvg{position:absolute;pointer-events:none;z-index:2;overflow:visible}
-#lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
+#lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.sm{stroke-width:1;opacity:.55}.cp{position:relative;z-index:3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
 @keyframes lkf{50%{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 65%,transparent)}}
 #grid tr.fl-L td:nth-child(-n+2),#grid tr.fl-R td:nth-child(n+4){animation:lkf .5s ease-in-out 5}
 :root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
@@ -527,7 +527,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.25 · 2026-12-17';
+const VER='v4.26 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -748,14 +748,20 @@ function buildLinks(){
   for(const [l,w] of wl){const seen=new Set;for(const t of new Set(w)){if(isNum(t))continue;const ps=idx.get(t);if(!ps||ps.length>3000)continue;for(const r of ps){if(seen.has(r))continue;seen.add(r);const sv=wsim(w,wr.get(r));if(sv>=T)cand.push([sv,Math.abs(posL.get(l)-posR.get(r)),l,r])}}if(cand.length>400000)break}
   cand.sort((x,y)=>y[0]-x[0]||x[1]-y[1]);for(const [,,l,r] of cand)put(l,r,false);
 }
-const lkc=r=>r.t==='del'&&LINKS.L.has(r.l)?' lk':r.t==='ins'&&LINKS.R.has(r.r)?' lk':'';
+let simRows=0;
+const isSimRow=r=>{if(r.t!=='chg'||!opt.lk)return false;const a=S.L.lines[r.l],b=S.R.lines[r.r];return lineSim(wordTok(a),wordTok(b),()=>simTok(a),()=>simTok(b))>=simT()};
+const lkc=r=>r.t==='del'&&LINKS.L.has(r.l)?' lk':r.t==='ins'&&LINKS.R.has(r.r)?' lk':r.sm?' sm':'';
 function drawLinks(){
   let sv=$('#lkSvg');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='lkSvg';$('#sc').append(sv)}
   const g=$('#grid'),tb=g.tBodies[0],t0=tb?.querySelector('tr[data-i]');
-  if(hexMode||editing||!LINKS.L.size||!t0){sv.innerHTML='';sv.style.display='none';return}
+  if(hexMode||editing||!(LINKS.L.size||simRows)||!t0){sv.innerHTML='';sv.style.display='none';return}
   const mid=t0.cells[2],w=mid.offsetWidth,H=g.offsetHeight,yL=new Map,yR=new Map;
-  for(const tr of tb.rows){if(tr.dataset.i==null)continue;const r=rows[+tr.dataset.i];if(r.t!=='del'&&r.t!=='ins')continue;const y=tr.offsetTop+tr.offsetHeight/2;if(r.l!=null)yL.set(r.l,y);if(r.r!=null)yR.set(r.r,y)}
-  let p='';for(const [l,r] of LINKS.L){const y1=yL.get(l),y2=yR.get(r);if(y1==null||y2==null)continue;p+=`<path data-l="${l}" class="${LINKS.ai.has(l)?'ai':''}${l===lkOn?' on':''}" d="M0 ${y1.toFixed(1)}C${w/2} ${y1.toFixed(1)} ${w/2} ${y2.toFixed(1)} ${w} ${y2.toFixed(1)}"/>`}
+  let p='';
+  /* similar lines side by side: a short straight line across the middle */
+  for(const tr of tb.rows){if(tr.dataset.i==null)continue;const r=rows[+tr.dataset.i];
+    if(r.sm){const y=(tr.offsetTop+Math.min(tr.offsetHeight,20)/2).toFixed(1);p+=`<path class="sm${'s'+r.l===lkOn?' on':''}" data-s="${r.l}" d="M0 ${y}H${w}"/>`;continue}
+    if(r.t!=='del'&&r.t!=='ins')continue;const y=tr.offsetTop+tr.offsetHeight/2;if(r.l!=null)yL.set(r.l,y);if(r.r!=null)yR.set(r.r,y)}
+for(const [l,r] of LINKS.L){const y1=yL.get(l),y2=yR.get(r);if(y1==null||y2==null)continue;p+=`<path data-l="${l}" class="${LINKS.ai.has(l)?'ai':''}${l===lkOn?' on':''}" d="M0 ${y1.toFixed(1)}C${w/2} ${y1.toFixed(1)} ${w/2} ${y2.toFixed(1)} ${w} ${y2.toFixed(1)}"/>`}
   Object.assign(sv.style,{display:'',left:(g.offsetLeft+mid.offsetLeft)+'px',top:g.offsetTop+'px',width:w+'px',height:H+'px'});sv.setAttribute('viewBox',`0 0 ${w} ${H}`);sv.innerHTML=p;const po=sv.querySelector('path.on');if(po)sv.append(po);
 }
 /* click a linked line: the matching line on the other side scrolls into view and blinks */
@@ -808,7 +814,7 @@ function render(keepCur){
   /* lines before the start point: folded into one row, so the comparison begins at the top of the view */
   let skN=0;while(skN<N&&rows[skN].t==='skp')skN++;
   if(skN)h+=`<tr class="gap skg" title="點一下${skpOpen?'收起':'展開'}"><td colspan="5">${skpOpen?'▾':'⋯'} 比對起點之前：左 ${START.sa} 行、右 ${START.sb} 行，不比對（點一下${skpOpen?'收起':'展開'}）</td></tr>`;
-  buildLinks();
+  buildLinks();simRows=0;for(const r of rows){r.sm=isSimRow(r);if(r.sm)simRows++}
   rows.forEach((r,i)=>{
     if(i<skN&&!skpOpen)return;
     if(!keep[i]&&i>=skN){gap++;return}gapRow();
@@ -836,7 +842,7 @@ function startMsg(){
 function status(){
   const N=rows.length,ex=rows.some(r=>r.t==='eqx');
   const st=startMsg();
-  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'')+(LINKS.L.size?` · <span style="color:var(--lkc)">${LINKS.L.size} 組相似行</span>`:'');
+  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'')+(simRows||LINKS.L.size?` · <span style="color:var(--lkc)" title="相似：並排在同一列的相似行，和用線連起來的相似行">相似 ${simRows?simRows+' 行並排':''}${simRows&&LINKS.L.size?'、':''}${LINKS.L.size?LINKS.L.size+' 組連線':''}</span>`:'');
   const r=rows[selI];
   $('#sbT2').textContent=(cur>=0?`區段 ${cur+1} / ${hunks.length}`:'')+(r?`${cur>=0?' · ':''}第 ${r.l!=null?r.l+1:'–'} / ${r.r!=null?r.r+1:'–'} 行`:'');
   $('#sbTL').textContent=sideInfo('L');$('#sbTR').textContent=sideInfo('R');
@@ -1088,9 +1094,14 @@ $('#grid').addEventListener('contextmenu',e=>{
 /* keep the text selection when a popup or toolbar button is pressed */
 for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 $('#grid').addEventListener('click',e=>{
-  if(hexMode||!LINKS.L.size||e.target.closest('button')||getSelection().toString())return;
+  if(hexMode||!(LINKS.L.size||simRows)||e.target.closest('button')||getSelection().toString())return;
   const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||td.cellIndex===2)return;
-  const side=td.cellIndex<2?'L':'R',r=rows[+tr.dataset.i],li=side==='L'?r.l:r.r;if(li!=null)flashLink(side,li);
+  const side=td.cellIndex<2?'L':'R',r=rows[+tr.dataset.i],li=side==='L'?r.l:r.r;
+  if(r.sm){/* similar pair on the same row: blink the other side of this row */
+    const ot=side==='L'?'R':'L';for(const x of $$('#grid tr.fl-L,#grid tr.fl-R'))x.classList.remove('fl-L','fl-R');void tr.offsetWidth;tr.classList.add('fl-'+ot);
+    lkOn='s'+r.l;$$('#lkSvg path.on').forEach(x=>x.classList.remove('on'));const pa=$(`#lkSvg path[data-s="${r.l}"]`);if(pa){pa.classList.add('on');pa.parentNode.append(pa)}
+    clearTimeout(flT);flT=setTimeout(()=>{tr.classList.remove('fl-'+ot);lkOn=null;$$('#lkSvg path.on').forEach(x=>x.classList.remove('on'))},2700);return}
+  if(li!=null)flashLink(side,li);
 });
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
 const markSel=c=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);ensureMarks(s);
