@@ -108,18 +108,25 @@ td.t{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 6px!important;tab-siz
 .wrapoff td.t{white-space:pre;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis}
 td.m{background:var(--gut);border-inline:1px solid var(--rule);text-align:center}
 td.x{background:repeating-linear-gradient(135deg,var(--gut) 0 4px,transparent 4px 8px)}
-tr.t-chg td.t{background:var(--chg);color:var(--dif)}
+tr.t-chg td.t{background:var(--chg);color:var(--ink)}
 tr.t-del td.t:not(.x),tr.t-ins td.t:not(.x){background:var(--orp);color:var(--orpT)}
 tr.t-eqx td.t{color:var(--unim)}
 #grid span.ig{color:var(--mute)}
+:root{--lk:light-dark(#dcf3ec,#17342e);--lkc:light-dark(#139276,#38c9a3)}
+#grid tr.lk td.t:not(.x){background:var(--lk);color:var(--ink)}#grid tr.lk.t-del td.n:nth-child(1),#grid tr.lk.t-ins td.n:nth-child(4){box-shadow:inset -3px 0 var(--lkc)}
+#lkSvg{position:absolute;pointer-events:none;z-index:2;overflow:visible}
+#lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
+@keyframes lkf{50%{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 65%,transparent)}}
+#grid tr.fl-L td:nth-child(-n+2),#grid tr.fl-R td:nth-child(n+4){animation:lkf .5s ease-in-out 5}
 :root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
-#grid td.n.ck1{background:var(--k1);color:#000}#grid td.t.ck1{background:color-mix(in srgb,var(--k1) 42%,var(--bg));color:var(--ink)}#selPop button.ck1{background:var(--k1)}
-#grid td.n.ck2{background:var(--k2);color:#000}#grid td.t.ck2{background:color-mix(in srgb,var(--k2) 42%,var(--bg));color:var(--ink)}#selPop button.ck2{background:var(--k2)}
-#grid td.n.ck3{background:var(--k3);color:#000}#grid td.t.ck3{background:color-mix(in srgb,var(--k3) 42%,var(--bg));color:var(--ink)}#selPop button.ck3{background:var(--k3)}
-#grid td.n.ck4{background:var(--k4);color:#000}#grid td.t.ck4{background:color-mix(in srgb,var(--k4) 42%,var(--bg));color:var(--ink)}#selPop button.ck4{background:var(--k4)}
-#grid td.n.ck5{background:var(--k5);color:#000}#grid td.t.ck5{background:color-mix(in srgb,var(--k5) 42%,var(--bg));color:var(--ink)}#selPop button.ck5{background:var(--k5)}
+#grid td.n.ck1{background:var(--k1);color:#000}#grid tr td.t.ck1:not(.x){background:color-mix(in srgb,var(--k1) 42%,var(--bg));color:var(--ink)}#selPop button.ck1{background:var(--k1)}
+#grid td.n.ck2{background:var(--k2);color:#000}#grid tr td.t.ck2:not(.x){background:color-mix(in srgb,var(--k2) 42%,var(--bg));color:var(--ink)}#selPop button.ck2{background:var(--k2)}
+#grid td.n.ck3{background:var(--k3);color:#000}#grid tr td.t.ck3:not(.x){background:color-mix(in srgb,var(--k3) 42%,var(--bg));color:var(--ink)}#selPop button.ck3{background:var(--k3)}
+#grid td.n.ck4{background:var(--k4);color:#000}#grid tr td.t.ck4:not(.x){background:color-mix(in srgb,var(--k4) 42%,var(--bg));color:var(--ink)}#selPop button.ck4{background:var(--k4)}
+#grid td.n.ck5{background:var(--k5);color:#000}#grid tr td.t.ck5:not(.x){background:color-mix(in srgb,var(--k5) 42%,var(--bg));color:var(--ink)}#selPop button.ck5{background:var(--k5)}
 #grid td.n.pin{box-shadow:inset 0 2px var(--acc),inset 0 -2px var(--acc);font-weight:700;color:var(--acc)}#grid td.n.pin::before{content:'⚑';float:left}
 #selPop{flex-wrap:wrap;max-width:min(680px,calc(100vw - 12px))}#selPop .ckg{display:flex;gap:3px;align-items:center;padding:0 4px}#selPop button.ck{width:20px;height:20px;padding:0;border-radius:50%}
+#grid td.t[class*=" ck"] mark{background:none;text-decoration:underline 2px var(--dif);text-underline-offset:2px}
 .mck{position:absolute;width:3px;min-height:3px;pointer-events:none}.mck.l{left:0}.mck.r{right:0}
 tr.t-skp td.t{color:var(--mute)}
 mark{background:var(--chgw);color:inherit}
@@ -187,6 +194,8 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
     <button class="tbtn" id="bLog" aria-pressed="false" title="Log 比對：忽略每行的時間戳、從相同的行開始比對"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6v4l2.5 2"/></svg>Log</button>
+    <button class="tbtn" id="bLk" aria-pressed="true" title="相似行連線：只差數字、位址、時間的行用線連起來；點一邊，另一邊會閃"><svg viewBox="0 0 20 20"><path d="M3 5h4M13 15h4M7 5C11 5 9 15 13 15"/></svg>相似</button>
+    <button class="tbtn" id="bAiLk" title="AI 配對：把還沒配到的差異行交給 LLM 判斷是不是同一筆 log（用「智能合併」的 AI 設定）"><svg viewBox="0 0 20 20"><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/></svg>AI 配對</button>
   </div>
   <div class="fb" id="fbar" hidden>
     <input type="text" id="fq" placeholder="搜尋文字（Enter 下一個，Shift+Enter 上一個）" spellcheck="false">
@@ -486,7 +495,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
       <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
-    <div class="row"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button></span></div>
+    <div class="row"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button> <button class="btn" id="kAi" title="清除 AI 配對的結果">清除 AI 配對</button></span></div>
     <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。右鍵某一行可「⚑ 設為起點」或加上顏色標記，會依檔名記住。</p>
 </div>
 <div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button></span><button id="spK0" title="清除選取這幾行的顏色標記">清除標記</button><button id="spKA" title="清除兩個檔案的所有顏色標記">清除全部標記</button><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
@@ -495,11 +504,11 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.14 · 2026-12-16';
+const VER='v4.16 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
-let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:''};
+let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:'',lk:true};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
@@ -609,7 +618,9 @@ function inline0(a,b){
   const ta=a.match(TK)||[],tb=b.match(TK)||[],kf=t=>/^\s+$/.test(t)&&opt.ws?' ':opt.cs?t.toLowerCase():t;
   let L='',R='',ml='',mr='';
   const fl=()=>{if(ml){L+='<mark>'+esc(ml)+'</mark>';ml=''}if(mr){R+='<mark>'+esc(mr)+'</mark>';mr=''}};
-  for(const [o,i,j] of diff(ta.map(kf),tb.map(kf))){if(o===0){fl();L+=esc(ta[i]);R+=esc(tb[j])}else if(o===1)ml+=ta[i];else mr+=tb[j]}
+  const ops=diff(ta.map(kf),tb.map(kf));let same=0;for(const [o,i] of ops)if(o===0&&!/^\s+$/.test(ta[i]))same+=ta[i].length;
+  if(same<0.35*Math.max(a.replace(/\s+/g,'').length,b.replace(/\s+/g,'').length))return[esc(a),esc(b)];
+  for(const [o,i,j] of ops){if(o===0){fl();L+=esc(ta[i]);R+=esc(tb[j])}else if(o===1)ml+=ta[i];else mr+=tb[j]}
   fl();return[L,R];
 }
 /* colour marks and a hand-picked start line per side, remembered by file name */
@@ -644,6 +655,56 @@ function startAt(a,b){
     for(let i=0;i<a.length;i++){const k=key(a[i]);if(k.trim()&&m.has(k))return{sa:i,sb:m.get(k),miss:false}}return{sa:0,sb:0,miss:true}}
   return{sa:0,sb:0,miss:false};
 }
+/* how alike two lines are: shared words / numbers / symbols (Dice), after the ignore rules */
+const simTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+|[^\sa-z_\d]/g)||[];
+function simOf(A,B){if(!A.length&&!B.length)return 1;if(!A.length||!B.length)return 0;const m=new Map;for(const t of A)m.set(t,(m.get(t)||0)+1);let c=0;for(const t of B){const v=m.get(t);if(v){c++;m.set(t,v-1)}}return 2*c/(A.length+B.length)}
+/* inside a difference block, put a left line next to a right line only when they look alike (in order); the rest stand alone */
+function pairUp(dl,il,a,b){
+  const n=dl.length,m=il.length,out=[];
+  if(!n||!m||n*m>90000){for(let k=0;k<Math.max(n,m);k++)out.push([k<n?dl[k]:null,k<m?il[k]:null]);return out}
+  const TA=dl.map(i=>simTok(a[i])),TB=il.map(j=>simTok(b[j])),S2=new Float32Array(n*m),W=m+1,D=new Float32Array((n+1)*W);
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)S2[i*m+j]=simOf(TA[i],TB[j]);
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const sm=S2[(i-1)*m+j-1];let v=Math.max(D[(i-1)*W+j],D[i*W+j-1]);if(sm>=0.5)v=Math.max(v,D[(i-1)*W+j-1]+sm);D[i*W+j]=v}
+  let i=n,j=m;const rev=[];
+  while(i>0||j>0){
+    if(i>0&&j>0){const sm=S2[(i-1)*m+j-1];if(sm>=0.5&&D[i*W+j]===D[(i-1)*W+j-1]+sm){rev.push([dl[i-1],il[j-1]]);i--;j--;continue}}
+    if(i>0&&(j===0||D[i*W+j]===D[(i-1)*W+j])){rev.push([dl[i-1],null]);i--}else{rev.push([null,il[j-1]]);j--}
+  }
+  return rev.reverse();
+}
+/* ---------- similar lines: same log line except numbers / addresses / time, linked across the two sides ---------- */
+let LINKS={L:new Map,R:new Map,ai:new Set},flT=0;
+const tmpl=t=>key(t).replace(/0x[0-9a-f]+/gi,'#').replace(/\b[0-9a-f]{6,}\b/gi,'#').replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();
+function buildLinks(){
+  LINKS={L:new Map,R:new Map,ai:new Set};
+  const oL=[],oR=[];for(const r of rows){if(r.t==='del')oL.push(r.l);else if(r.t==='ins')oR.push(r.r)}
+  if(!oL.length||!oR.length)return;
+  const a=S.L.lines,b=S.R.lines,okL=new Set(oL),okR=new Set(oR);
+  const put=(l,r,ai)=>{if(LINKS.L.has(l)||LINKS.R.has(r))return;LINKS.L.set(l,r);LINKS.R.set(r,l);if(ai)LINKS.ai.add(l)};
+  for(const [lt,rt,l,r] of S.L.aiLk||[])if(okL.has(l)&&okR.has(r)&&a[l]===lt&&b[r]===rt)put(l,r,true);
+  if(!opt.lk)return;
+  const m=new Map;for(const r of oR){if(LINKS.R.has(r))continue;const k=tmpl(b[r]);if(!/[a-z]{2}/i.test(k))continue;(m.get(k)||m.set(k,[]).get(k)).push(r)}
+  for(const l of oL){if(LINKS.L.has(l))continue;const q=m.get(tmpl(a[l]));if(q&&q.length)put(l,q.shift(),false)}
+}
+const lkc=r=>r.t==='del'&&LINKS.L.has(r.l)?' lk':r.t==='ins'&&LINKS.R.has(r.r)?' lk':'';
+function drawLinks(){
+  let sv=$('#lkSvg');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='lkSvg';$('#sc').append(sv)}
+  const g=$('#grid'),tb=g.tBodies[0],t0=tb?.querySelector('tr[data-i]');
+  if(hexMode||editing||!LINKS.L.size||!t0){sv.innerHTML='';sv.style.display='none';return}
+  const mid=t0.cells[2],w=mid.offsetWidth,H=g.offsetHeight,yL=new Map,yR=new Map;
+  for(const tr of tb.rows){if(tr.dataset.i==null)continue;const r=rows[+tr.dataset.i];if(r.t!=='del'&&r.t!=='ins')continue;const y=tr.offsetTop+tr.offsetHeight/2;if(r.l!=null)yL.set(r.l,y);if(r.r!=null)yR.set(r.r,y)}
+  let p='';for(const [l,r] of LINKS.L){const y1=yL.get(l),y2=yR.get(r);if(y1==null||y2==null)continue;p+=`<path data-l="${l}"${LINKS.ai.has(l)?' class="ai"':''} d="M0 ${y1.toFixed(1)}C${w/2} ${y1.toFixed(1)} ${w/2} ${y2.toFixed(1)} ${w} ${y2.toFixed(1)}"/>`}
+  Object.assign(sv.style,{display:'',left:(g.offsetLeft+mid.offsetLeft)+'px',top:g.offsetTop+'px',width:w+'px',height:H+'px'});sv.setAttribute('viewBox',`0 0 ${w} ${H}`);sv.innerHTML=p;
+}
+/* click a linked line: the matching line on the other side scrolls into view and blinks */
+function flashLink(side,li){
+  const o=side==='L'?LINKS.L.get(li):LINKS.R.get(li);if(o==null)return false;
+  const ok=side==='L'?'r':'l',ot=side==='L'?'R':'L',j=rows.findIndex(x=>x[ok]===o&&(x.t==='del'||x.t==='ins')),t2=$(`#grid tr[data-i="${j}"]`);if(!t2)return false;
+  const sc=$('#sc'),top=$('#grid').offsetTop+t2.offsetTop;if(top<sc.scrollTop+20||top>sc.scrollTop+sc.clientHeight-40)sc.scrollTop=top-sc.clientHeight/2;
+  for(const x of $$('#grid tr.fl-L,#grid tr.fl-R'))x.classList.remove('fl-L','fl-R');void t2.offsetWidth;t2.classList.add('fl-'+ot);
+  const l=side==='L'?li:o;$$('#lkSvg path.on').forEach(x=>x.classList.remove('on'));const pa=$(`#lkSvg path[data-l="${l}"]`);if(pa){pa.classList.add('on');pa.parentNode.append(pa)}
+  clearTimeout(flT);flT=setTimeout(()=>{t2.classList.remove('fl-'+ot);pa?.classList.remove('on')},2700);return true;
+}
 function compute(){
   const a=S.L.lines,b=S.R.lines;rows=[];hunks=[];
   ensureMarks(S.L);ensureMarks(S.R);START=startAt(a,b);const {sa,sb}=START,np=Math.max(sa,sb);
@@ -652,11 +713,12 @@ function compute(){
   let dl=[],il=[],ca=sa,cb=sb;
   const flush=()=>{
     if(!dl.length&&!il.length)return;
-    const h=hunks.length,n=Math.max(dl.length,il.length);
+    const h=hunks.length;
     hunks.push({ls:ca,le:ca+dl.length,rs:cb,re:cb+il.length,o:!(dl.length&&il.length),r0:rows.length});
-    for(let k=0;k<n;k++){const l=k<dl.length?dl[k]:null,r=k<il.length?il[k]:null;rows.push({t:l!=null&&r!=null?'chg':l!=null?'del':'ins',l,r,h,first:k===0})}
+    let k=0;for(const [l,r] of pairUp(dl,il,a,b))rows.push({t:l!=null&&r!=null?'chg':l!=null?'del':'ins',l,r,h,first:k++===0});
     ca+=dl.length;cb+=il.length;dl=[];il=[];
   };
+  LINKS={L:new Map,R:new Map,ai:new Set};
   for(let [o,i,j] of diff(a.slice(sa).map(key),b.slice(sb).map(key))){
     if(i>=0)i+=sa;if(j>=0)j+=sb;
     if(o===0){flush();rows.push({t:strip(a[i])===strip(b[j])?'eq':'eqx',l:i,r:j,h:-1});ca=i+1;cb=j+1}
@@ -681,19 +743,20 @@ function render(keepCur){
   else rows.forEach((r,i)=>{if(r.h>=0)for(let k=Math.max(0,i-3);k<=Math.min(N-1,i+3);k++)keep[k]=1});
   let h='<colgroup><col class="cn"><col><col class="cm"><col class="cn"><col></colgroup><tbody>',gap=0;
   const gapRow=()=>{if(gap){h+=`<tr class="gap"><td colspan="5">⋯ 隱藏 ${gap} 行</td></tr>`;gap=0}};
+  buildLinks();
   rows.forEach((r,i)=>{
     if(!keep[i]){gap++;return}gapRow();
     let lt=r.l!=null?igHtml(a[r.l]):'',rt=r.r!=null?igHtml(b[r.r]):'';
     if(r.t==='chg')[lt,rt]=inline(a[r.l],b[r.r]);
     const mid=r.first?`<button class="cp" data-h="${r.h}" data-d="L" title="用右邊取代左邊">←</button><button class="cp" data-h="${r.h}" data-d="R" title="用左邊取代右邊">→</button>`:'';
     const ml=r.l!=null&&S.L.mtag?S.L.mtag[r.l]:null;
-    h+=`<tr class="t-${r.t}" data-h="${r.h}" data-i="${i}"${r.t==='skp'?' title="比對起點之前，不比對"':''}><td class="n${ml?' mt-'+ml:''}${mkc('L',r.l)}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}${mkc('L',r.l)}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}${mkc('R',r.r)}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}${mkc('R',r.r)}">${rt}</td></tr>`;
+    h+=`<tr class="t-${r.t}${lkc(r)}" data-h="${r.h}" data-i="${i}"${r.t==='skp'?' title="比對起點之前，不比對"':''}><td class="n${ml?' mt-'+ml:''}${mkc('L',r.l)}"${ml?` title="${MTT[ml]}"`:''}>${r.l!=null?r.l+1:''}</td><td class="t${r.l==null?' x':''}${ml?' mt-'+ml:''}${mkc('L',r.l)}">${lt}</td><td class="m">${mid}</td>${(()=>{const bi=r.r!=null&&S.R.blame?S.R.blame[r.r]:null,mt=r.r!=null&&S.R.mtag?S.R.mtag[r.r]:null,mc=mt?' mt-'+mt:'',tt=mt?MTT[mt]:'';return`<td class="n${bi?' pt':''}${mc}${mkc('R',r.r)}"${bi||tt?` title="${esc(tt+(bi?(tt?'\n':'')+'受保護：'+infText(bi):''))}"`:''}>`})()}${r.r!=null?r.r+1:''}</td><td class="t${r.r==null?' x':''}${r.r!=null&&S.R.mtag?.[r.r]?' mt-'+S.R.mtag[r.r]:''}${mkc('R',r.r)}">${rt}</td></tr>`;
   });
   gapRow();
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();$('#colSel').hidden=true;
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
-  pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
+  pathbars();mark();drawMap();drawLinks();status();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function startMsg(){
@@ -705,7 +768,7 @@ function startMsg(){
 function status(){
   const N=rows.length,ex=rows.some(r=>r.t==='eqx');
   const st=startMsg();
-  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'');
+  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'')+(LINKS.L.size?` · <span style="color:var(--lkc)">${LINKS.L.size} 組相似行</span>`:'');
   const r=rows[selI];
   $('#sbT2').textContent=(cur>=0?`區段 ${cur+1} / ${hunks.length}`:'')+(r?`${cur>=0?' · ':''}第 ${r.l!=null?r.l+1:'–'} / ${r.r!=null?r.r+1:'–'} 行`:'');
   $('#sbTL').textContent=sideInfo('L');$('#sbTR').textContent=sideInfo('R');
@@ -956,6 +1019,11 @@ $('#grid').addEventListener('contextmenu',e=>{
 });
 /* keep the text selection when a popup or toolbar button is pressed */
 for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
+$('#grid').addEventListener('click',e=>{
+  if(hexMode||!LINKS.L.size||e.target.closest('button')||getSelection().toString())return;
+  const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||td.cellIndex===2)return;
+  const side=td.cellIndex<2?'L':'R',r=rows[+tr.dataset.i],li=side==='L'?r.l:r.r;if(li!=null)flashLink(side,li);
+});
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
 const markSel=c=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);ensureMarks(s);
   let n=0;for(let i=a;i<=z;i++){const li=rows[i][k];if(li==null)continue;if(c)s.marks.set(li,c);else s.marks.delete(li);n++}
@@ -1182,13 +1250,17 @@ const logState=()=>$('#bLog').setAttribute('aria-pressed',opt.ig!=='none'||opt.s
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
   $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt(true);if(opt.st==='text')$('#iStT').focus()};
   $('#kClr').onclick=()=>clearMarks();
+  $('#kAi').onclick=()=>{S.L.aiLk=[];invalidate();if(!editing)render(true);toast('已清除 AI 配對')};
   $('#kPin').onclick=()=>{clearPins();if(!editing)render(true);toast('已清除標記的起點')};
   $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>reOpt(true))};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
 $('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=scroller();sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
-const ro=new ResizeObserver(()=>{if(!editing&&!hexMode)drawMap()});ro.observe($('#sc'));
+$('#bLk').setAttribute('aria-pressed',!!opt.lk);
+$('#bLk').onclick=()=>{opt.lk=!opt.lk;$('#bLk').setAttribute('aria-pressed',opt.lk);saveOpt();invalidate();if(!editing){render(true);toast(opt.lk?(LINKS.L.size?`找到 ${LINKS.L.size} 組相似行，點其中一行，另一邊會閃`:'沒有找到只差數字、位址或時間的相似行'):'已關閉相似行連線')}};
+$('#bAiLk').onclick=()=>aiLink();
+const ro=new ResizeObserver(()=>{if(!editing&&!hexMode){drawMap();drawLinks()}});ro.observe($('#sc'));
 document.addEventListener('keydown',e=>{
   if($('#vText').hidden||document.querySelector('dialog[open]'))return;
   const inField=/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName);
@@ -2562,6 +2634,42 @@ async function aiAsk(t,i){
   }catch(e){A.st=e.name==='AbortError'?'已停止':aiErr(e);A.err=e.name!=='AbortError'}
   A.busy=false;mbarAI(t,i);
 }
+/* AI pairing: lines left over in the differences, sent in batches; the model returns which left / right lines are the same log entry */
+let aiLkBusy=null;
+async function aiLink(){
+  if(aiLkBusy){aiLkBusy.abort();return}
+  if(hexMode||editing)return;
+  if(!aiKey()){toast('請先在「智能合併」對話框的「AI 設定」填入連線和 API Key');return}
+  const a=S.L.lines,b=S.R.lines,batches=[];let cL=[],cR=[];
+  for(let h=0;h<hunks.length;h++){
+    for(let i=hunks[h].r0;i<rows.length&&rows[i].h===h;i++){const r=rows[i];if(r.t==='del'&&!LINKS.L.has(r.l))cL.push(r.l);else if(r.t==='ins'&&!LINKS.R.has(r.r))cR.push(r.r)}
+    if(cL.length>=120||cR.length>=120){if(cL.length&&cR.length)batches.push([cL.slice(0,160),cR.slice(0,160)]);cL=[];cR=[]}
+  }
+  if(cL.length&&cR.length)batches.push([cL,cR]);
+  if(!batches.length){toast('沒有剩下需要配對的差異行');return}
+  const ctl=aiLkBusy=new AbortController,btn=$('#bAiLk');btn.setAttribute('aria-pressed','true');
+  const SYS='You compare two log files line by line. Reply with JSON only.';
+  let found=0,err='';(S.L.aiLk??=[]);
+  try{
+    for(let k=0;k<batches.length&&!ctl.signal.aborted;k++){
+      toast(`AI 配對中… 第 ${k+1} / ${batches.length} 批（再按一次「AI 配對」停止）`);
+      const [L,R]=batches[k],cut=t=>t.length>300?t.slice(0,300)+'…':t;
+      const P='LEFT lines:\n'+L.map(i=>`L${i+1}| ${cut(a[i])}`).join('\n')+'\n\nRIGHT lines:\n'+R.map(j=>`R${j+1}| ${cut(b[j])}`).join('\n')+
+        '\n\nFind pairs (one LEFT line, one RIGHT line) that are the same log message or the same event, where only variable parts differ: numbers, addresses, timestamps, sizes, ids, device or instance names, or trivial wording. Each line may be used at most once. Do not pair lines that describe different events. Reply with only a JSON array of pairs of line numbers, for example [[12,40],[13,41]]. Reply [] if there are none.';
+      const r=await fetch(aiBase()+'/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiKey()},
+        body:JSON.stringify({model:AIS.model,stream:false,temperature:0,messages:[{role:'system',content:SYS},{role:'user',content:P}]})});
+      if(!r.ok)throw new Error(r.status+' '+await r.text());
+      const txt=((await r.json()).choices?.[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,''),m=txt.match(/\[[\s\S]*\]/);
+      let arr=[];try{arr=m?JSON.parse(m[0]):[]}catch(e){}
+      const okL=new Set(L),okR=new Set(R);
+      for(const pr of Array.isArray(arr)?arr:[]){if(!Array.isArray(pr))continue;const l=parseInt(String(pr[0]).replace(/\D/g,''))-1,rr=parseInt(String(pr[1]).replace(/\D/g,''))-1;
+        if(okL.has(l)&&okR.has(rr)){S.L.aiLk.push([a[l],b[rr],l,rr]);okL.delete(l);okR.delete(rr);found++}}
+    }
+  }catch(e){if(e.name!=='AbortError')err=aiErr(e)}
+  aiLkBusy=null;btn.setAttribute('aria-pressed','false');
+  if(found){invalidate();render(true)}
+  toast(err||(ctl.signal.aborted?`已停止，AI 找到 ${found} 組`:found?`AI 找到 ${found} 組相同的 log（虛線），點其中一行，另一邊會閃`:'AI 沒有找到其他相同的 log'));
+}
 async function aiAll(t){for(let i=0;i<t.merge.conf.length;i++){const c=t.merge.conf[i];if(!c.done&&!c.ai)await aiAsk(t,i);if(c.ai?.err)break}}
 function mbarAI(t,i){
   if(curTab()!==t)return;const el=$('#mai'+i),c=t.merge.conf[i];if(!el||!c.ai)return;const A=c.ai;el.hidden=false;
@@ -2628,7 +2736,7 @@ function activate(id){
     const t=curTab();S.L=t.S.L;S.R=t.S.R;undo=t.undo;cur=t.cur;selI=t.selI;hexForce=t.hexForce??null;HX=t.HX||null;
     if(t.redec){for(const sd of['L','R'])if(S[sd].buf&&!S[sd].dirty){const e=S[sd].eol;setText(sd,decode(sd))}t.redec=false;t.stale=true}
     if(t.stale||!t.html||wantHex())render(true);
-    else{hexMode=false;setHexUI();rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;pathbars();mark();drawMap();status();$('#bUndo').disabled=!undo.length}
+    else{hexMode=false;setHexUI();rows=t.rows;hunks=t.hunks;$('#grid').innerHTML=t.html;buildLinks();pathbars();mark();drawMap();drawLinks();status();$('#bUndo').disabled=!undo.length}
     scroller().scrollTop=t.scroll;if(hexMode)hexPaintAll();vp();mbarShow();
   }
   renderTabs();
