@@ -497,16 +497,17 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 #drop{position:fixed;inset:0;display:none;grid-template-columns:1fr 1fr;gap:12px;padding:24px;background:color-mix(in srgb,var(--chrome) 80%,transparent);z-index:50}
 #drop.on{display:grid}#drop div{border:3px dashed var(--acc);border-radius:8px;display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--acc);pointer-events:none}
 #drop div.hot{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#igHint{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 14px;border-radius:4px;z-index:59;display:flex;gap:8px;align-items:center;white-space:nowrap}#igHint[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <div id="drop"><div id="dzL">放到左側</div><div id="dzR">放到右側</div></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="igHint" hidden>每行開頭有時間戳，但還在比對，所以每行都會是紅的。<button class="btn" id="igHintGo">忽略時間戳</button><button class="btn" id="igHintNo" title="這兩個檔案不再提示">✕</button></div>
 <div id="ctx" class="ctx" hidden></div>
 <div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
 <div id="logPop" hidden><div class="lh"><b>Log 比對</b><label class="chk" title="關掉時暫停忽略時間戳和比對起點，設定會保留"><input type="checkbox" id="logOn">啟用</label><span class="sp"></span><button class="btn" id="logX" title="收起" aria-label="收起" style="padding:0 8px">✕</button></div><div id="logBody">
-    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間：[日期 時間]、[    1.234567]、[CPU/T0]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
+    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="auto">自動偵測時間戳（日期、時間、開機秒數、logcat…）</option><option value="linux">Linux 開機時間：[日期 時間]、[    1.234567]、[CPU/T0]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式（不符合的行仍自動偵測）</option></select>
       <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
@@ -523,17 +524,17 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
   <div class="row"><span id="aiConnInfo"></span><button class="btn" data-aiconf>AI 連線設定…</button></div>
   <div class="row keep"><span id="aiLkInfo"></span><span><button class="btn" id="aiLkClr">清除 AI 配對</button> <button class="btn pri" id="aiLkGo">開始配對</button></span></div>
 </div>
-<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button></span><button id="spK0" title="清除選取這幾行的顏色標記">清除標記</button><button id="spKA" title="清除兩個檔案的所有顏色標記">清除全部標記</button><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
+<div id="selPop" hidden><span id="selInfo"></span><button id="spL" title="把選取的行從右側複製到左側">← 複製到左</button><button id="spR" title="把選取的行從左側複製到右側">複製到右 →</button><button id="spBL" title="把區塊從右側插入到左側同一欄（原內容往右推）">← 插入到左</button><button id="spBR" title="把區塊從左側插入到右側同一欄（原內容往右推）">插入到右 →</button><button id="spT" title="在每一行的這個欄位輸入文字（有選寬度時取代）">輸入</button><button id="spD" title="刪除這個區塊">刪除</button><button id="spE" title="直接修改選取的行（在拖曳的那一側）">編輯</button><button id="spI" title="在選取範圍下方插入新內容">插入</button><button id="spC" title="複製這幾行的文字到剪貼簿">複製文字</button><span class="ckg" id="spK"><button data-ck="1" class="ck ck1" title="黃色標記"></button><button data-ck="2" class="ck ck2" title="綠色標記"></button><button data-ck="3" class="ck ck3" title="藍色標記"></button><button data-ck="4" class="ck ck4" title="粉紅色標記"></button><button data-ck="5" class="ck ck5" title="橘色標記"></button></span><button id="spK0" title="清除選取這幾行的顏色標記">清除標記</button><button id="spKA" title="清除兩個檔案的所有顏色標記">清除全部標記</button><button id="spP" title="把這一行設為這一側的比對起點（兩側各設一行，就從這兩行開始對齊比對）">⚑ 設為起點</button><button id="spPX" title="取消兩側標記的比對起點">取消起點</button><button id="spIg" title="把選取的時間戳（或任何每行都會變的開頭）變成規則：數字可以是任何數字、空白長短不限，套用到兩邊所有行，不再比對">忽略這種格式</button><button id="spX" class="x" title="取消選取 (Esc)">×</button></div>
 <input type="file" id="fL" hidden><input type="file" id="fR" hidden>
 <input type="file" id="dL" webkitdirectory multiple hidden><input type="file" id="dR" webkitdirectory multiple hidden>
 
 <script>
 {
-const VER='v4.30 · 2026-12-17';
+const VER='v4.33 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
-let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:'',lk:true,logOn:true,simT:60};
+let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'auto',igN:15,igRe:'',st:'none',stT:'',lk:true,logOn:true,simT:60};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
@@ -616,18 +617,44 @@ async function loadFile(sd,f,label,handle,dirKey){
   s.bin=!bom&&u.includes(0);
   if(s.bin||s.buf.byteLength>BIG){s.lines=[];s.eol='\n';s.fin=false;s.enc=''}else setText(sd,decode(sd));
 }
+/* offer to ignore time stamps when both files look like boot logs and nothing is ignored yet */
+const igHintNo=new Set();
+function igHint(){
+  const el=$('#igHint'),pair=S.L.name+'\n'+S.R.name;
+  const lx=ls=>{const st=Math.max(1,Math.floor(ls.length/2000));let c=0,n=0;for(let i=0;i<ls.length;i+=st,n++)if(tsSpan(ls[i]))c++;return n?c/n:0};
+  const show=!hexMode&&S.L.loaded&&S.R.loaded&&(opt.ig==='none'||!opt.logOn)&&!igHintNo.has(pair)&&Math.max(lx(S.L.lines),lx(S.R.lines))>=.3&&Math.min(lx(S.L.lines),lx(S.R.lines))>=.05;
+  el.hidden=!show;el.dataset.pair=pair;
+}
 /* the part of each line that is not compared (boot-log time stamps and the like) */
 let igRx=null;
+const LX_RX=/\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]\s*(?:\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?)?|\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/,DT_RX=/^(?:[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s?/;
+/* auto: any run of time-like stamps at the start of a line: dates, times, boot seconds, epoch, logcat pid/tid */
+const TS_RX=(()=>{
+  const MON='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?',DOW='(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\\s+)?',
+    END='(?=[\\s\\]),|:]|$)',HMS='\\d\\d?:\\d\\d:\\d\\d(?:[.,:]\\d+)?(?:\\s?[ap]m'+END+')?',TZ='(?:\\s?(?:z|utc|gmt|cst)'+END+'|[+-]\\d\\d:?\\d\\d)?',
+    YMD='\\d{4}[-/.]\\d\\d?[-/.]\\d\\d?',MD='\\d\\d?[-/.]\\d\\d?(?:[-/.]\\d{2,4})?',
+    CORE=`(?:${YMD}(?:[ T_]+${HMS})?|${MD}[ T_]+${HMS}|${DOW}${MON}\\s+\\d\\d?(?:,?\\s+\\d{4})?\\s+${HMS}(?:\\s+\\d{4})?|${DOW}\\d\\d?\\s+${MON}\\s+\\d{4}\\s+${HMS}|${HMS})${TZ}`,
+    BR=`[\\[(<]\\s*(?:${CORE}|\\d+\\.\\d+|\\d{10,13}(?:[.,]\\d+)?)\\s*[\\])>](?:\\[[^\\]\\n]{0,40}\\])?`,
+    BARE=`(?:${CORE}|\\d{10}(?:[.,]\\d+)?|\\d{13})(?=[\\s|:,\\]]|$)`,
+    LC='(?:\\s+\\d+\\s+\\d+(?=\\s+[vdiwefa]\\s))?';
+  return new RegExp(`^\\uFEFF?\\s*(?:(?:${BR}|${BARE})${LC}\\s*)+`,'i');
+})();
+const tsSpan=s=>TS_RX.exec(s)||LX_RX.exec(s);
 function buildIg(){
   igRx=null;const m=opt.ig;
-  try{if(m==='linux')igRx=/\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]\s*(?:\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?)?|\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/;
-    else if(m==='date')igRx=/^(?:[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s?/;
+  try{if(m==='linux')igRx=LX_RX;
+    else if(m==='date')igRx=DT_RX;
     else if(m==='re'&&opt.igRe)igRx=new RegExp(opt.igRe)}catch(e){igRx=null}
 }
 function igSpan(s){
   if(!opt.logOn)return null;
   if(opt.ig==='n'){const n=Math.min(s.length,Math.max(0,opt.igN|0));return n?[0,n]:null}
-  if(!igRx)return null;const m=igRx.exec(s);return m&&m[0]?[m.index,m.index+m[0].length]:null;
+  if(opt.ig==='auto'){const m=tsSpan(s);return m&&m[0]?[m.index,m.index+m[0].length]:null}
+  if(!igRx)return null;const m=igRx.exec(s),g=m&&m[0]?[m.index,m.index+m[0].length]:null;
+  if(opt.ig!=='re')return g;
+  /* custom pattern plus auto-detected stamps: where the two touch, ignore both */
+  const t=tsSpan(s),h=t&&t[0]?[t.index,t.index+t[0].length]:null;
+  return !g?h:!h||h[0]>g[1]||h[1]<g[0]?g:[Math.min(g[0],h[0]),Math.max(g[1],h[1])];
 }
 const strip=s=>{const g=igSpan(s);return g?s.slice(0,g[0])+s.slice(g[1]):s};
 const igHtml=s=>{const g=igSpan(s);return g?esc(s.slice(0,g[0]))+'<span class="ig">'+esc(s.slice(g[0],g[1]))+'</span>'+esc(s.slice(g[1])):esc(s)};
@@ -692,13 +719,18 @@ function startAt(a,b){
 const simTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+|[^\sa-z_\d]/g)||[];
 /* the tokens of a line that carry meaning: words and numbers (mmc0 -> mmc, 0), no punctuation; a number weighs half a word */
 /* hex values (0xffffffe5cb420000, 07df0000) are one number, not a pile of letter "words" */
-const wordTok=t=>{const o=[];key(t).toLowerCase().replace(/0x[0-9a-f]+|\b(?=[0-9a-f]*\d)[0-9a-f]{6,}\b|[a-z_]+|\d+/g,m=>{o.push(/^[a-z_]+$/.test(m)||/^\d+$/.test(m)||m.startsWith('0x')?m:'0x'+m);return m});return o};
+const wordTok=t=>{const o=[];key(t).replace(TS_RX,'').replace(LX_RX,'').replace(DT_RX,'').toLowerCase().replace(/0x[0-9a-f]+|\b(?=[0-9a-f]*\d)[0-9a-f]{6,}\b|[a-z_]+|\d+/g,m=>{o.push(/^[a-z_]+$/.test(m)||/^\d+$/.test(m)||m.startsWith('0x')?m:'0x'+m);return m});return o};
 const isNum=t=>t.charCodeAt(0)<58;
 const nWords=w=>{let n=0;for(const t of w)if(!isNum(t))n++;return n};
+/* a word weighs its length (a long name like check_and_mount_cache says more than "with"), a number 1.5;
+   a word swapped for another word (both sides have words the other lacks) counts three times, so
+   "init: 'a.sh' exited" vs "init: 'b.sh' exited" is not alike, while a few extra words on one side cost less */
+const wWt=t=>isNum(t)?1.5:Math.min(t.length,24);
 function wsim(A,B){
-  let ta=0,tb=0,c=0;const m=new Map;for(const t of A){ta+=isNum(t)?.5:1;m.set(t,(m.get(t)||0)+1)}
-  for(const t of B){const wt=isNum(t)?.5:1;tb+=wt;const v=m.get(t);if(v){c+=wt;m.set(t,v-1)}}
-  return ta+tb?2*c/(ta+tb):1;
+  let ta=0,tb=0,c=0,ua=0,ub=0;const m=new Map;for(const t of A){ta+=wWt(t);m.set(t,(m.get(t)||0)+1)}
+  for(const t of B){const w=wWt(t);tb+=w;const v=m.get(t);if(v){c+=w;m.set(t,v-1)}else if(!isNum(t))ub+=w}
+  for(const [t,v] of m)if(v&&!isNum(t))ua+=v*wWt(t);
+  return ta+tb?2*c/(ta+tb+4*Math.min(ua,ub)):1;
 }
 const simT=()=>Math.min(1,Math.max(0.1,(opt.simT??60)/100));
 /* similarity of two lines: by their words; lines without any word (hex dumps, numbers) fall back to all tokens */
@@ -806,7 +838,7 @@ function render(keepCur){
   if(HX)HX.tok++;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.lines.length&&(s.bin||s.buf.byteLength>BIG))setText(sd,decode(sd))}
   $('#bEdit').disabled=false;
-  compute();
+  compute();igHint();
   const a=S.L.lines,b=S.R.lines,N=rows.length,keep=new Uint8Array(N),v=opt.view;
   if(v==='all')keep.fill(1);
   else if(v==='same')rows.forEach((r,i)=>{if(r.h<0)keep[i]=1});
@@ -983,11 +1015,24 @@ function paintSel(){
   if(!hexMode)$('#bToL').disabled=$('#bToR').disabled=!SEL&&!hunks[cur];
 }
 function hidePop(){$('#selPop').hidden=true}
+let IGS=null;
+/* turn a selected piece of one line into a pattern: digits → any number, spaces → any spacing, month/day names → any word */
+function selPat(line,oa,ob){
+  let p='';
+  line.slice(oa,ob).replace(/\d+|[A-Za-z]+|\s+|[^]/g,m=>{
+    const q=/^\d+$/.test(m)?'\\d+':/^\s+$/.test(m)?'\\s*':/^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)/i.test(m)?'[A-Za-z]+':m.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+    if(!(q==='\\s*'&&p.endsWith('\\s*')))p+=q;return m});
+  if(p.startsWith('\\s*'))p=p.slice(3);
+  if(!line.slice(0,oa).trim())p='^\\s*'+p;
+  if(!p.endsWith('\\s*'))p+='\\s*';
+  return p;
+}
 function showPop(x,y){
   if(!SEL||hexMode)return;const a=Math.min(SEL.a,SEL.b),b=Math.max(SEL.a,SEL.b);
   let nl=0,nr=0;for(let i=a;i<=b;i++){if(rows[i].l!=null)nl++;if(rows[i].r!=null)nr++}
   const blk=!!SEL.block;
   for(const id of['spBL','spBR','spT','spD'])$('#'+id).hidden=!blk;for(const id of['spE','spI','spK','spP'])$('#'+id).hidden=blk;{const any=S.L.marks?.size||S.R.marks?.size,k=SEL.side==='L'?'l':'r',m=S[SEL.side].marks;let here=false;for(let i=a;i<=b&&!here;i++){const li=rows[i][k];if(li!=null&&m?.has(li))here=true}$('#spK0').hidden=blk||!here;$('#spKA').hidden=blk||!any}$('#spPX').hidden=blk||(S.L.pin==null&&S.R.pin==null);
+  IGS=null;if(SEL.txt&&!blk){const g=gridSel(true);if(g&&g.one&&g.text.trim())IGS=g}$('#spIg').hidden=!IGS;
   if(blk){const [c0,c1]=colRange();$('#selInfo').textContent=`區塊 ${b-a+1} 行 × ${c1-c0} 欄（第 ${c0+1}${c1-c0>1?'–'+c1:''} 欄）`;$('#spL').textContent='← 複製到左';$('#spR').textContent='複製到右 →';$('#spL').title='用右側的區塊取代左側同一欄位';$('#spR').title='用左側的區塊取代右側同一欄位'}
   else $('#selInfo').textContent=SEL.txt?`已選${SEL.side==='L'?'左':'右'}側文字（${b-a+1} 行）`:`已選 ${b-a+1} 行（左 ${nl}／右 ${nr}）`;
   $('#spL').disabled=!S.R.loaded&&!nr;$('#spR').disabled=!S.L.loaded&&!nl;
@@ -1068,6 +1113,7 @@ function gridSel(withText){
   const ob=tdB.contains(r.endContainer)?Math.min(toff(tdB,r.endContainer,r.endOffset),lines[lb].length):lines[lb].length;
   /* a selection that ends at the very start of a line (triple-click) does not take that line along */
   const out={side,a:pk[0][0],b:pk.length>1&&ob===0?pk[pk.length-2][0]:pk[pk.length-1][0]};
+  out.one=pk.length===1;out.li=la;out.oa=oa;out.ob=ob;
   if(withText)out.text=pk.length===1?lines[la].slice(oa,ob):[lines[la].slice(oa),...pk.slice(1,-1).map(p=>lines[p[1]]),lines[lb].slice(0,ob)].join('\n');
   return out;
 }
@@ -1330,6 +1376,11 @@ const logState=()=>{$('#bLog').setAttribute('aria-pressed',!!opt.logOn&&(opt.ig!
   let tm=0;const later2=f=>{clearTimeout(tm);tm=setTimeout(f,350)};
   $('#logOn').onchange=e=>{opt.logOn=e.target.checked;reOpt(true);toast(opt.logOn?'已啟用 Log 比對設定':'已暫停 Log 比對設定（設定保留）')};
   $('#sIg').onchange=e=>{opt.ig=e.target.value;buildIg();vis();reOpt()};
+  $('#igHintGo').onclick=()=>{opt.ig='auto';opt.logOn=true;$('#sIg').value='auto';buildIg();vis();reOpt();toast('已自動忽略時間戳（Log 按鈕裡可改）')};
+  $('#spIg').onclick=()=>{const g=IGS;if(!g)return;const p=selPat(S[g.side].lines[g.li],g.oa,g.ob);let re;try{re=new RegExp(p)}catch(e){toast('無法從選取的文字產生規則');return}
+    opt.ig='re';opt.igRe=p;opt.logOn=true;$('#sIg').value='re';$('#iIgRe').value=p;buildIg();vis();SEL=null;IGS=null;getSelection().removeAllRanges();paintSel();hidePop();reOpt();
+    const c=ls=>ls.reduce((n,l)=>n+(re.test(l)?1:0),0);toast(`已忽略這種格式：左 ${c(S.L.lines)} 行、右 ${c(S.R.lines)} 行符合，其餘行仍自動偵測時間戳（Log → 自訂正規式 可改）`)};
+  $('#igHintNo').onclick=()=>{igHintNo.add($('#igHint').dataset.pair);$('#igHint').hidden=true};
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
   /* the latest choice wins: setting a start point here drops the right-click start marks (⚑) of these two files */
