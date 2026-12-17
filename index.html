@@ -520,7 +520,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.17 · 2026-12-17';
+const VER='v4.18 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1288,7 +1288,7 @@ $('#dlgAI').addEventListener('close',()=>aiPopInfo());
 function aiPopInfo(){
   const el=$('#aiConnInfo');if(!el)return;
   el.innerHTML=aiKey()?`連線：<code>${esc(aiBase())}</code> · 模型 <b>${esc(AIS.model||'（未選）')}</b>`:'<span style="color:var(--dif)">還沒設定 AI 連線</span>';
-  const n=LINKS.ai.size;$('#aiLkInfo').textContent=aiLkBusy?'配對中…':n?`目前有 ${n} 組 AI 配對`:'目前沒有 AI 配對';
+  const n=LINKS.ai.size,li=$('#aiLkInfo');li.textContent=aiLkBusy?'配對中…':aiLkErr?aiLkErr:n?`目前有 ${n} 組 AI 配對`:'目前沒有 AI 配對';li.style.color=aiLkErr&&!aiLkBusy?'var(--dif)':'';
   $('#aiLkGo').textContent=aiLkBusy?'停止':'開始配對';$('#aiLkGo').disabled=!aiKey();$('#aiLkClr').disabled=!S.L.aiLk?.length;
 }
 const ro=new ResizeObserver(()=>{if(!editing&&!hexMode){drawMap();drawLinks()}});ro.observe($('#sc'));
@@ -2538,7 +2538,7 @@ const aiMixed=()=>location.protocol==='https:'&&/^http:/i.test(aiBase());
 function aiErr(e){
   const m=String((e&&e.message)||e);
   if(/[^\x21-\x7E]/.test(aiKey()))return'API Key 裡有中文或全形字元，請清空後用英文半形重新貼上。';
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return aiMixed()?'被瀏覽器擋住：HTTPS 頁面不能直接連 http 的內網伺服器。請在 Chrome 網址列左邊 → 網站設定 → 不安全的內容 → 允許，或用 http://localhost 開啟。':'連不上 AI 伺服器：請確認已連上公司內網、API 位址正確（也可能是伺服器沒開 CORS）。';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return aiMixed()?'被瀏覽器擋住：HTTPS 頁面不能直接連 http 的內網伺服器。請在 Chrome 網址列左邊 → 網站設定，把「不安全的內容」和「區域網路存取」都改成允許，再重新整理；或用 http://localhost 開啟。':'連不上 AI 伺服器：請確認已連上公司內網、API 位址正確（也可能是伺服器沒開 CORS）。';
   if(m.startsWith('401'))return'API Key 錯誤或已失效（401）';
   if(m.startsWith('404'))return'模型或網址錯誤（404）';
   if(m.startsWith('413')||/context|too long|maximum/i.test(m))return'內容太長，超過模型能處理的長度';
@@ -2549,8 +2549,10 @@ function aiFill(){
   $('#aiModel').innerHTML=AIS.models.map(m=>`<option>${esc(m)}</option>`).join('');if(AIS.models.includes(AIS.model))$('#aiModel').value=AIS.model;else AIS.model=$('#aiModel').value;
   $('#aiMixed').hidden=!aiMixed();$('#aiSet').open=!AIS.key;aiPopInfo();
 }
-$('#aiBase').onchange=e=>{AIS.base=e.target.value.trim();aiSave();$('#aiMixed').hidden=!aiMixed()};
-$('#aiKey').onchange=e=>{AIS.key=e.target.value=aiKey();aiSave()};
+$('#aiBase').oninput=e=>{AIS.base=e.target.value.trim();aiSave();$('#aiMixed').hidden=!aiMixed();aiPopInfo()};
+/* save the key as it is typed (closing the dialog with Esc fires no change event); drop spaces and invisible characters */
+$('#aiKey').oninput=e=>{AIS.key=e.target.value.replace(/[\s　​-‍⁠﻿]/g,'');aiSave();aiPopInfo()};
+$('#aiKey').onchange=e=>{e.target.value=AIS.key};
 $('#aiModel').onchange=e=>{AIS.model=e.target.value;aiSave()};
 $('#aiAuto').onchange=e=>{AIS.auto=e.target.checked;aiSave()};
 $('#aiLoad').onclick=async()=>{
@@ -2666,7 +2668,7 @@ async function aiAsk(t,i){
   A.busy=false;mbarAI(t,i);
 }
 /* AI pairing: lines left over in the differences, sent in batches; the model returns which left / right lines are the same log entry */
-let aiLkBusy=null;
+let aiLkBusy=null,aiLkErr='';
 async function aiLink(){
   if(aiLkBusy){aiLkBusy.abort();return}
   if(hexMode||editing)return;
@@ -2678,7 +2680,7 @@ async function aiLink(){
   }
   if(cL.length&&cR.length)batches.push([cL,cR]);
   if(!batches.length){toast('沒有剩下需要配對的差異行');return}
-  const ctl=aiLkBusy=new AbortController,btn=$('#bAiLk');btn.setAttribute('aria-pressed','true');aiPopInfo();
+  aiLkErr='';const ctl=aiLkBusy=new AbortController,btn=$('#bAiLk');btn.setAttribute('aria-pressed','true');aiPopInfo();
   const SYS='You compare two log files line by line. Reply with JSON only.';
   let found=0,err='';(S.L.aiLk??=[]);
   try{
@@ -2697,7 +2699,7 @@ async function aiLink(){
         if(okL.has(l)&&okR.has(rr)){S.L.aiLk.push([a[l],b[rr],l,rr]);okL.delete(l);okR.delete(rr);found++}}
     }
   }catch(e){if(e.name!=='AbortError')err=aiErr(e)}
-  aiLkBusy=null;btn.setAttribute('aria-pressed','false');
+  aiLkBusy=null;aiLkErr=err;btn.setAttribute('aria-pressed','false');
   if(found){invalidate();render(true)}aiPopInfo();
   toast(err||(ctl.signal.aborted?`已停止，AI 找到 ${found} 組`:found?`AI 找到 ${found} 組相同的 log（虛線），點其中一行，另一邊會閃`:'AI 沒有找到其他相同的 log'));
 }
