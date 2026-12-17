@@ -531,7 +531,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.37 · 2026-12-17';
+const VER='v4.38 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -1144,12 +1144,12 @@ $('#grid').addEventListener('contextmenu',e=>{
 /* keep the text selection when a popup or toolbar button is pressed */
 for(const id of['selPop','bToL','bToR'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 $('#grid').addEventListener('click',e=>{
-  if(hexMode||!(LINKS.L.size||simRows)||e.target.closest('button')||getSelection().toString())return;
+  if(hexMode||e.target.closest('button')||getSelection().toString())return;
   const td=e.target.closest('td'),tr=e.target.closest('tr[data-i]');if(!td||!tr||td.cellIndex===2)return;
   const side=td.cellIndex<2?'L':'R',r=rows[+tr.dataset.i],li=side==='L'?r.l:r.r;
-  if(r.sm){/* similar pair on the same row: blink the other side of this row */
+  if(r.sm||r.t==='eq'&&r.l!=null&&r.r!=null){/* similar or equal pair on the same row: blink the other side of this row */
     const ot=side==='L'?'R':'L';for(const x of $$('#grid tr.fl-L,#grid tr.fl-R'))x.classList.remove('fl-L','fl-R');void tr.offsetWidth;tr.classList.add('fl-'+ot);
-    for(const x of $$('#grid tr.smon'))x.classList.remove('smon');tr.classList.add('smon');
+    for(const x of $$('#grid tr.smon'))x.classList.remove('smon');if(r.sm)tr.classList.add('smon');
     clearTimeout(flT);flT=setTimeout(()=>{tr.classList.remove('fl-'+ot,'smon')},2700);return}
   if(li!=null)flashLink(side,li);
 });
