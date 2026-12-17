@@ -116,7 +116,7 @@ tr.t-eqx td.t{color:var(--unim)}
 #grid tr.skg td{cursor:pointer;color:var(--acc)}#grid tr.skg:hover td{background:var(--hov)}
 #grid tr.lk td.t:not(.x),#grid tr.sm td.t:not(.x){background:var(--lk);color:var(--ink)}#grid tr.lk.t-del td.n:nth-child(1),#grid tr.lk.t-ins td.n:nth-child(4){box-shadow:inset -3px 0 var(--lkc)}
 #lkSvg{position:absolute;pointer-events:none;z-index:2;overflow:visible}
-#lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.sm{stroke-width:1;opacity:.55}.cp{position:relative;z-index:3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
+#lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.sm{stroke-width:1.5;stroke-dasharray:4 3;opacity:.9}.cp{position:relative;z-index:3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
 @keyframes lkf{50%{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 65%,transparent)}}
 #grid tr.fl-L td:nth-child(-n+2),#grid tr.fl-R td:nth-child(n+4){animation:lkf .5s ease-in-out 5}
 :root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
@@ -527,7 +527,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.26 · 2026-12-17';
+const VER='v4.27 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
