@@ -506,7 +506,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
 <div id="logPop" hidden><div class="lh"><b>Log 比對</b><label class="chk" title="關掉時暫停忽略時間戳和比對起點，設定會保留"><input type="checkbox" id="logOn">啟用</label><span class="sp"></span><button class="btn" id="logX" title="收起" aria-label="收起" style="padding:0 8px">✕</button></div><div id="logBody">
-    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]（含前面的 [日期 時間] 和後面的 [CPU/T0]）</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
+    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間：[日期 時間]、[    1.234567]、[CPU/T0]</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
       <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
@@ -529,7 +529,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.29 · 2026-12-17';
+const VER='v4.30 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -620,7 +620,7 @@ async function loadFile(sd,f,label,handle,dirKey){
 let igRx=null;
 function buildIg(){
   igRx=null;const m=opt.ig;
-  try{if(m==='linux')igRx=/(?:\[\d{4}-\d\d-\d\d[ T][\d:.,]+\]\s*)?\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/;
+  try{if(m==='linux')igRx=/\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]\s*(?:\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?)?|\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/;
     else if(m==='date')igRx=/^(?:[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s?/;
     else if(m==='re'&&opt.igRe)igRx=new RegExp(opt.igRe)}catch(e){igRx=null}
 }
