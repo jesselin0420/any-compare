@@ -119,6 +119,8 @@ tr.t-eqx td.t{color:var(--unim)}
 #lkSvg path{fill:none;stroke:var(--lkc);stroke-width:1.5;opacity:.8}#lkSvg path.ai{stroke-dasharray:5 3}#lkSvg path.sm{stroke-width:1.5;stroke-dasharray:4 3;opacity:.9}.cp{position:relative;z-index:3}#lkSvg path.on{stroke:var(--acc);stroke-width:4;opacity:1}
 @keyframes lkf{50%{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--acc) 65%,transparent)}}
 #grid tr.fl-L td:nth-child(-n+2),#grid tr.fl-R td:nth-child(n+4){animation:lkf .5s ease-in-out 5}
+#grid tr.sm td.m{background:var(--gut) repeating-linear-gradient(90deg,var(--lkc) 0 4px,transparent 4px 7px) 0 calc(.725em - 1px)/100% 2px no-repeat}
+#grid tr.sm.smon td.m{background:var(--gut) linear-gradient(var(--acc),var(--acc)) 0 calc(.725em - 2px)/100% 4px no-repeat}
 :root{--k1:#f2c200;--k2:#2fb35a;--k3:#3a86ff;--k4:#e5489b;--k5:#ff8a1f;}
 #grid td.n.ck1{background:var(--k1);color:#000}#grid tr td.t.ck1:not(.x){background:color-mix(in srgb,var(--k1) 42%,var(--bg));color:var(--ink)}#selPop button.ck1{background:var(--k1)}
 #grid td.n.ck2{background:var(--k2);color:#000}#grid tr td.t.ck2:not(.x){background:color-mix(in srgb,var(--k2) 42%,var(--bg));color:var(--ink)}#selPop button.ck2{background:var(--k2)}
@@ -504,7 +506,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 <div id="rsBar" class="rsbar" hidden></div>
 <div id="blk" hidden><div class="bar"><span id="blkInfo"></span><span class="sp"></span></div><textarea id="blkT" spellcheck="false" rows="4"></textarea><div class="bar"><span>Ctrl+Enter 套用 · Esc 取消</span><span class="sp"></span><button class="btn" id="blkX">取消</button><button class="btn pri" id="blkOk">套用</button></div></div>
 <div id="logPop" hidden><div class="lh"><b>Log 比對</b><label class="chk" title="關掉時暫停忽略時間戳和比對起點，設定會保留"><input type="checkbox" id="logOn">啟用</label><span class="sp"></span><button class="btn" id="logX" title="收起" aria-label="收起" style="padding:0 8px">✕</button></div><div id="logBody">
-    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]（含後面的 [CPU/T0]）</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
+    <div class="row"><span>忽略每行的</span><span><select id="sIg"><option value="none">不忽略</option><option value="linux">Linux 開機時間 [    1.234567]（含前面的 [日期 時間] 和後面的 [CPU/T0]）</option><option value="date">日期時間（syslog / ISO）</option><option value="n">開頭固定字元數</option><option value="re">自訂正規式</option></select>
       <input id="iIgN" type="number" min="1" max="500" style="width:64px" title="每行開頭忽略幾個字元"><input id="iIgRe" spellcheck="false" style="width:180px" placeholder="例如 ^\S+ \S+ " title="每行第一個符合的部分不比對"></span></div>
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
@@ -527,7 +529,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.27 · 2026-12-17';
+const VER='v4.29 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -618,7 +620,7 @@ async function loadFile(sd,f,label,handle,dirKey){
 let igRx=null;
 function buildIg(){
   igRx=null;const m=opt.ig;
-  try{if(m==='linux')igRx=/\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/;
+  try{if(m==='linux')igRx=/(?:\[\d{4}-\d\d-\d\d[ T][\d:.,]+\]\s*)?\[\s*\d+\.\d+\](?:\[[^\]\n]{0,40}\])?\s?/;
     else if(m==='date')igRx=/^(?:[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s?/;
     else if(m==='re'&&opt.igRe)igRx=new RegExp(opt.igRe)}catch(e){igRx=null}
 }
@@ -689,7 +691,8 @@ function startAt(a,b){
 /* how alike two lines are: shared words / numbers / symbols (Dice), after the ignore rules */
 const simTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+|[^\sa-z_\d]/g)||[];
 /* the tokens of a line that carry meaning: words and numbers (mmc0 -> mmc, 0), no punctuation; a number weighs half a word */
-const wordTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+/g)||[];
+/* hex values (0xffffffe5cb420000, 07df0000) are one number, not a pile of letter "words" */
+const wordTok=t=>{const o=[];key(t).toLowerCase().replace(/0x[0-9a-f]+|\b(?=[0-9a-f]*\d)[0-9a-f]{6,}\b|[a-z_]+|\d+/g,m=>{o.push(/^[a-z_]+$/.test(m)||/^\d+$/.test(m)||m.startsWith('0x')?m:'0x'+m);return m});return o};
 const isNum=t=>t.charCodeAt(0)<58;
 const nWords=w=>{let n=0;for(const t of w)if(!isNum(t))n++;return n};
 function wsim(A,B){
@@ -754,12 +757,12 @@ const lkc=r=>r.t==='del'&&LINKS.L.has(r.l)?' lk':r.t==='ins'&&LINKS.R.has(r.r)?'
 function drawLinks(){
   let sv=$('#lkSvg');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='lkSvg';$('#sc').append(sv)}
   const g=$('#grid'),tb=g.tBodies[0],t0=tb?.querySelector('tr[data-i]');
-  if(hexMode||editing||!(LINKS.L.size||simRows)||!t0){sv.innerHTML='';sv.style.display='none';return}
+  if(hexMode||editing||!LINKS.L.size||!t0){sv.innerHTML='';sv.style.display='none';return}
   const mid=t0.cells[2],w=mid.offsetWidth,H=g.offsetHeight,yL=new Map,yR=new Map;
   let p='';
   /* similar lines side by side: a short straight line across the middle */
   for(const tr of tb.rows){if(tr.dataset.i==null)continue;const r=rows[+tr.dataset.i];
-    if(r.sm){const y=(tr.offsetTop+Math.min(tr.offsetHeight,20)/2).toFixed(1);p+=`<path class="sm${'s'+r.l===lkOn?' on':''}" data-s="${r.l}" d="M0 ${y}H${w}"/>`;continue}
+    if(r.sm)continue;
     if(r.t!=='del'&&r.t!=='ins')continue;const y=tr.offsetTop+tr.offsetHeight/2;if(r.l!=null)yL.set(r.l,y);if(r.r!=null)yR.set(r.r,y)}
 for(const [l,r] of LINKS.L){const y1=yL.get(l),y2=yR.get(r);if(y1==null||y2==null)continue;p+=`<path data-l="${l}" class="${LINKS.ai.has(l)?'ai':''}${l===lkOn?' on':''}" d="M0 ${y1.toFixed(1)}C${w/2} ${y1.toFixed(1)} ${w/2} ${y2.toFixed(1)} ${w} ${y2.toFixed(1)}"/>`}
   Object.assign(sv.style,{display:'',left:(g.offsetLeft+mid.offsetLeft)+'px',top:g.offsetTop+'px',width:w+'px',height:H+'px'});sv.setAttribute('viewBox',`0 0 ${w} ${H}`);sv.innerHTML=p;const po=sv.querySelector('path.on');if(po)sv.append(po);
@@ -1099,8 +1102,8 @@ $('#grid').addEventListener('click',e=>{
   const side=td.cellIndex<2?'L':'R',r=rows[+tr.dataset.i],li=side==='L'?r.l:r.r;
   if(r.sm){/* similar pair on the same row: blink the other side of this row */
     const ot=side==='L'?'R':'L';for(const x of $$('#grid tr.fl-L,#grid tr.fl-R'))x.classList.remove('fl-L','fl-R');void tr.offsetWidth;tr.classList.add('fl-'+ot);
-    lkOn='s'+r.l;$$('#lkSvg path.on').forEach(x=>x.classList.remove('on'));const pa=$(`#lkSvg path[data-s="${r.l}"]`);if(pa){pa.classList.add('on');pa.parentNode.append(pa)}
-    clearTimeout(flT);flT=setTimeout(()=>{tr.classList.remove('fl-'+ot);lkOn=null;$$('#lkSvg path.on').forEach(x=>x.classList.remove('on'))},2700);return}
+    for(const x of $$('#grid tr.smon'))x.classList.remove('smon');tr.classList.add('smon');
+    clearTimeout(flT);flT=setTimeout(()=>{tr.classList.remove('fl-'+ot,'smon')},2700);return}
   if(li!=null)flashLink(side,li);
 });
 $('#spR').onclick=()=>copySel('R');$('#spL').onclick=()=>copySel('L');
