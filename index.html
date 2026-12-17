@@ -509,10 +509,11 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <div class="row"><span>比對起點</span><span><select id="sSt"><option value="none">從第一行</option><option value="auto">自動：兩邊第一個相同的行</option><option value="text">包含這段文字的第一行</option></select>
       <input id="iStT" spellcheck="false" style="width:180px" placeholder="例如 Booting Linux" title="兩邊各自從第一個包含這段文字的行開始對齊"></span></div>
     <div class="row keep"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button></span></div>
+    <p class="hint" id="pinWarn" hidden style="color:var(--dif)">這兩個檔案有右鍵標記的起點（⚑），目前優先用它；改上面的「比對起點」會自動取消它。</p>
     <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。右鍵某一行可「⚑ 設為起點」或加上顏色標記，會依檔名記住。</p>
 </div></div>
 <div id="lkPop" hidden><div class="lh"><b>相似行</b><label class="chk"><input type="checkbox" id="lkOn">用線連起來</label><span class="sp"></span><button class="btn" id="lkX" title="收起" aria-label="收起" style="padding:0 8px">✕</button></div>
-  <div class="row"><span>相似門檻 <b id="lkTv"></b></span><input type="range" id="lkT" min="30" max="100" step="5" style="flex:1;max-width:300px"></div>
+  <div class="row"><span>相似門檻 <b id="lkTv"></b></span><input type="range" id="lkT" min="10" max="100" step="5" style="flex:1;max-width:300px"></div>
   <p class="hint"><b>100%</b>：兩行內容完全一樣（只忽略標點、空白，和 Log 設定裡忽略的時間戳）。數字不同會扣分，但一個數字只算半個字，例如 100Mbps ↔ 1000Mbps 約 93%、Rev A ↔ Rev B 約 83%。<b>越低越寬鬆</b>，也越可能連錯。這個門檻也決定差異段裡兩行要不要並排成「修改」。</p>
 </div>
 <div id="aiPop" hidden><div class="lh"><b>AI 配對</b><span class="sp"></span><button class="btn" id="aiPopX" title="收起" aria-label="收起" style="padding:0 8px">✕</button></div>
@@ -526,7 +527,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.23 · 2026-12-17';
+const VER='v4.25 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -696,14 +697,28 @@ function wsim(A,B){
   for(const t of B){const wt=isNum(t)?.5:1;tb+=wt;const v=m.get(t);if(v){c+=wt;m.set(t,v-1)}}
   return ta+tb?2*c/(ta+tb):1;
 }
-const simT=()=>Math.min(1,Math.max(0.2,(opt.simT??60)/100));
+const simT=()=>Math.min(1,Math.max(0.1,(opt.simT??60)/100));
 /* similarity of two lines: by their words; lines without any word (hex dumps, numbers) fall back to all tokens */
 const lineSim=(wa,wb,ta,tb)=>wa.length||wb.length?wsim(wa,wb):simOf(ta(),tb());
 function simOf(A,B){if(!A.length&&!B.length)return 1;if(!A.length||!B.length)return 0;const m=new Map;for(const t of A)m.set(t,(m.get(t)||0)+1);let c=0;for(const t of B){const v=m.get(t);if(v){c++;m.set(t,v-1)}}return 2*c/(A.length+B.length)}
 /* inside a difference block, put a left line next to a right line only when they look alike (in order); the rest stand alone */
 function pairUp(dl,il,a,b){
   const n=dl.length,m=il.length,out=[];
-  if(!n||!m||n*m>90000){for(let k=0;k<Math.max(n,m);k++)out.push([k<n?dl[k]:null,k<m?il[k]:null]);return out}
+  if(!n||!m){for(let k=0;k<Math.max(n,m);k++)out.push([k<n?dl[k]:null,k<m?il[k]:null]);return out}
+  if(n*m<=90000)return dpPair(dl,il,a,b);
+  /* a big block (e.g. every line differs only by its time stamp): first line up lines with the same words, in order,
+     then compare the small gaps in between; gaps still too big stay one-sided for the similar-line links */
+  const T=simT(),sk=t=>{const w=wordTok(t).filter(x=>!isNum(x));return w.length?w.join(' '):'\u0001'+simTok(t).join('')};
+  let gl=[],gr=[];
+  const gap=()=>{if(gl.length&&gr.length&&gl.length*gr.length<=90000)out.push(...dpPair(gl,gr,a,b));else{for(const l of gl)out.push([l,null]);for(const r of gr)out.push([null,r])}gl=[];gr=[]};
+  for(const [o,x,y] of diff(dl.map(i=>sk(a[i])),il.map(j=>sk(b[j])))){
+    if(o===0){gap();const l=dl[x],r=il[y];if(lineSim(wordTok(a[l]),wordTok(b[r]),()=>simTok(a[l]),()=>simTok(b[r]))>=T)out.push([l,r]);else{out.push([l,null]);out.push([null,r])}}
+    else if(o===1)gl.push(dl[x]);else gr.push(il[y]);
+  }
+  gap();return out;
+}
+function dpPair(dl,il,a,b){
+  const n=dl.length,m=il.length;
   const T=simT(),TA=dl.map(i=>wordTok(a[i])),TB=il.map(j=>wordTok(b[j])),S2=new Float32Array(n*m),W=m+1,D=new Float32Array((n+1)*W);
   for(let i=0;i<n;i++)for(let j=0;j<m;j++)S2[i*m+j]=lineSim(TA[i],TB[j],()=>simTok(a[dl[i]]),()=>simTok(b[il[j]]));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const sm=S2[(i-1)*m+j-1];let v=Math.max(D[(i-1)*W+j],D[i*W+j-1]);if(sm>=T)v=Math.max(v,D[(i-1)*W+j-1]+sm);D[i*W+j]=v}
@@ -807,7 +822,7 @@ function render(keepCur){
   if(!N&&!S.L.loaded&&!S.R.loaded)h+=`<tr><td colspan="5" class="none"><b>開啟兩個檔案開始比對</b>按上方路徑列的資料夾圖示、把檔案拖到左半或右半（一次拖兩個會分別放左右），或按「編輯」直接貼上文字。</td></tr>`;
   $('#grid').innerHTML=h+'</tbody>';SEL=null;hidePop();$('#colSel').hidden=true;
   if(!keepCur){cur=-1;selI=-1}if(cur>=hunks.length)cur=hunks.length-1;if(selI>=N)selI=-1;
-  pathbars();mark();drawMap();drawLinks();status();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
+  pathbars();mark();drawMap();drawLinks();status();pinWarn();$('#bUndo').disabled=!undo.length;syncTab();mbarShow();if(!$('#fbar').hidden&&$('#fq').value)runFind(true);
 }
 const sideInfo=sd=>{const s=S[sd];if(!s.loaded)return'';return`${sd==='L'?'左':'右'}：${(s.enc||'utf-8').toUpperCase()} · ${s.eol==='\r\n'?'CRLF':'LF'} · ${s.lines.length} 行${s.bin?' · 二進位':''}${s.dirty?' · 已修改':''}`};
 function startMsg(){
@@ -1087,6 +1102,7 @@ $('#spKA').onclick=()=>{hidePop();clearMarks()};
 $('#spP').onclick=()=>{if(!SEL)return;const sd=SEL.side,s=S[sd],k=sd==='L'?'l':'r',a=Math.min(SEL.a,SEL.b),z=Math.max(SEL.a,SEL.b);let li=null;for(let i=a;i<=z&&li==null;i++)li=rows[i][k];
   if(li==null){toast('這一側沒有可以當起點的行');return}ensureMarks(s);s.pin=li;saveMarks(s);getSelection().removeAllRanges();hidePop();render(true);scroller().scrollTop=0;
   const o=S[sd==='L'?'R':'L'];toast(o.pin==null?`${sd==='L'?'左':'右'}側起點設在第 ${li+1} 行；再到另一側右鍵設定，或讓它自動找相同的行`:startMsg().replace(/^ · /,''))};
+function pinWarn(){const w=$('#pinWarn');if(w)w.hidden=S.L.pin==null&&S.R.pin==null}
 const clearPins=()=>{for(const sd of['L','R']){const s=S[sd];ensureMarks(s);if(s.pin!=null){s.pin=null;saveMarks(s)}}};
 $('#spPX').onclick=()=>{clearPins();hidePop();render(true);toast('已取消標記的起點')};
 $('#spC').onclick=()=>{clip(selText());hidePop()};
@@ -1302,10 +1318,12 @@ const logState=()=>{$('#bLog').setAttribute('aria-pressed',!!opt.logOn&&(opt.ig!
   $('#sIg').onchange=e=>{opt.ig=e.target.value;buildIg();vis();reOpt()};
   $('#iIgN').oninput=e=>{opt.igN=Math.max(0,+e.target.value||0);later2(reOpt)};
   $('#iIgRe').oninput=e=>{opt.igRe=e.target.value;buildIg();e.target.style.outline=opt.igRe&&!igRx?'1px solid var(--dif)':'';later2(reOpt)};
-  $('#sSt').onchange=e=>{opt.st=e.target.value;vis();reOpt(true);if(opt.st==='text')$('#iStT').focus()};
+  /* the latest choice wins: setting a start point here drops the right-click start marks (⚑) of these two files */
+  const dropPins=()=>{if(S.L.pin==null&&S.R.pin==null)return false;clearPins();pinWarn();return true};
+  $('#sSt').onchange=e=>{opt.st=e.target.value;vis();const d=opt.st!=='none'&&dropPins();reOpt(true);if(d)toast('已取消右鍵標記的起點（⚑），改用這裡的設定');if(opt.st==='text')$('#iStT').focus()};
   $('#kClr').onclick=()=>clearMarks();
   $('#kPin').onclick=()=>{clearPins();if(!editing)render(true);toast('已清除標記的起點')};
-  $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>reOpt(true))};}
+  $('#iStT').oninput=e=>{opt.stT=e.target.value;later2(()=>{const d=opt.stT.trim()&&dropPins();reOpt(true);if(d)toast('已取消右鍵標記的起點（⚑），改用這段文字對齊')})};}
 $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt();invalidate();for(const t of TABS)if(t.id!==active)t.redec=true;
   for(const sd of['L','R']){const s=S[sd];if(s.buf&&!s.dirty)setText(sd,decode(sd))}if(editing)setEdit(true);else render()};
 $('#sc').addEventListener('scroll',vp,{passive:true});
