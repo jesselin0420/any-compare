@@ -139,7 +139,8 @@ tr.cur td.n{background:var(--acc);color:#fff;border-color:var(--acc)}
 #logPop{position:fixed;z-index:41;width:min(560px,calc(100vw - 16px));padding:8px 12px;background:var(--chrome);border:1px solid var(--rule);border-radius:6px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:13px}
 #logPop.off #logBody .row:not(.keep){opacity:.45;pointer-events:none}
 #aiPop{position:fixed;z-index:41;width:min(560px,calc(100vw - 16px));padding:8px 12px;background:var(--chrome);border:1px solid var(--rule);border-radius:6px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:13px}
-#aiPop .lh,#logPop .lh{display:flex;align-items:center;gap:8px;padding-bottom:4px}#logPop .lh .sp{flex:1}
+#lkPop{position:fixed;z-index:41;width:min(560px,calc(100vw - 16px));padding:8px 12px;background:var(--chrome);border:1px solid var(--rule);border-radius:6px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:13px}#lkPop .lh .sp{flex:1}
+#lkPop .lh,#aiPop .lh,#logPop .lh{display:flex;align-items:center;gap:8px;padding-bottom:4px}#logPop .lh .sp{flex:1}
 #selPop{position:fixed;z-index:40;display:flex;gap:4px;align-items:center;padding:5px;background:var(--chrome);border:1px solid var(--rule);border-radius:5px;box-shadow:0 6px 24px rgb(0 0 0/.22);font-size:12px}
 #selPop span{padding:0 6px;color:var(--mute);white-space:nowrap}
 #selPop button{height:28px;padding:0 10px;border:1px solid var(--rule);background:var(--bg);border-radius:3px;cursor:pointer;white-space:nowrap}
@@ -196,7 +197,7 @@ col.ho{width:calc(8ch + 12px)}col.hh{width:calc(49ch + 12px)}col.ha{width:calc(1
     <button class="tbtn" id="bFind" title="搜尋 (Ctrl+F)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.5 12.5L17 17"/></svg>搜尋</button>
     <button class="tbtn" id="bRules" title="比對規則：空白、大小寫、編碼"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="var(--chrome)"/><circle cx="13" cy="14" r="2" fill="var(--chrome)"/></svg>規則</button>
     <button class="tbtn" id="bLog" aria-pressed="false" title="Log 比對：忽略每行的時間戳、從相同的行開始比對"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6v4l2.5 2"/></svg>Log</button>
-    <button class="tbtn" id="bLk" aria-pressed="true" title="相似行連線：只差數字、位址、時間的行用線連起來；點一邊，另一邊會閃"><svg viewBox="0 0 20 20"><path d="M3 5h4M13 15h4M7 5C11 5 9 15 13 15"/></svg>相似</button>
+    <button class="tbtn" id="bLk" aria-pressed="true" title="相似行：開關、相似門檻；有連線的行，點一邊另一邊會閃"><svg viewBox="0 0 20 20"><path d="M3 5h4M13 15h4M7 5C11 5 9 15 13 15"/></svg>相似</button>
     <button class="tbtn" id="bAiLk" title="AI 配對：把還沒配到的差異行交給 LLM 判斷是不是同一筆 log"><svg viewBox="0 0 20 20"><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/></svg>AI 配對</button>
   </div>
   <div class="fb" id="fbar" hidden>
@@ -509,6 +510,10 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
     <div class="row keep"><span>標記</span><span><button class="btn" id="kClr" title="清除這兩個檔案的所有顏色標記">清除顏色標記</button> <button class="btn" id="kPin" title="清除兩側用右鍵標記的起點">清除標記的起點</button></span></div>
     <p class="hint">被忽略的部分以灰字顯示、不算差異；起點之前的行以灰字顯示，不比對。右鍵某一行可「⚑ 設為起點」或加上顏色標記，會依檔名記住。</p>
 </div></div>
+<div id="lkPop" hidden><div class="lh"><b>相似行</b><label class="chk"><input type="checkbox" id="lkOn">用線連起來</label><span class="sp"></span><button class="btn" id="lkX">關閉</button></div>
+  <div class="row"><span>相似門檻 <b id="lkTv"></b></span><input type="range" id="lkT" min="30" max="100" step="5" style="flex:1;max-width:300px"></div>
+  <p class="hint"><b>100%</b>：兩行內容完全一樣（只忽略標點、空白，和 Log 設定裡忽略的時間戳）。數字不同會扣分，但一個數字只算半個字，例如 100Mbps ↔ 1000Mbps 約 93%、Rev A ↔ Rev B 約 83%。<b>越低越寬鬆</b>，也越可能連錯。這個門檻也決定差異段裡兩行要不要並排成「修改」。</p>
+</div>
 <div id="aiPop" hidden><div class="lh"><b>AI 配對</b><span class="sp"></span><button class="btn" id="aiPopX">關閉</button></div>
   <p class="hint" style="margin:0 0 6px">把差異段裡還沒配到的行交給 LLM，判斷是不是同一筆 log（只差數值、名稱或措辭）。找到的用<b>虛線</b>連起來；只差數字、位址、時間的行，「相似」按鈕不用 AI 就會用實線連。</p>
   <div class="row"><span id="aiConnInfo"></span><button class="btn" data-aiconf>AI 連線設定…</button></div>
@@ -520,11 +525,11 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.18 · 2026-12-17';
+const VER='v4.20 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
-let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:'',lk:true,logOn:true};
+let opt={ws:false,cs:false,view:'all',enc:'utf-8',ig:'none',igN:15,igRe:'',st:'none',stT:'',lk:true,logOn:true,simT:60};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('cmp.opt')||'{}'))}catch(e){}
 if(!['all','diff','same','ctx'].includes(opt.view))opt.view='all';
 const saveOpt=()=>{try{localStorage.setItem('cmp.opt',JSON.stringify(opt))}catch(e){}};
@@ -675,24 +680,35 @@ function startAt(a,b){
 }
 /* how alike two lines are: shared words / numbers / symbols (Dice), after the ignore rules */
 const simTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+|[^\sa-z_\d]/g)||[];
+/* the tokens of a line that carry meaning: words and numbers (mmc0 -> mmc, 0), no punctuation; a number weighs half a word */
+const wordTok=t=>key(t).toLowerCase().match(/[a-z_]+|\d+/g)||[];
+const isNum=t=>t.charCodeAt(0)<58;
+const nWords=w=>{let n=0;for(const t of w)if(!isNum(t))n++;return n};
+function wsim(A,B){
+  let ta=0,tb=0,c=0;const m=new Map;for(const t of A){ta+=isNum(t)?.5:1;m.set(t,(m.get(t)||0)+1)}
+  for(const t of B){const wt=isNum(t)?.5:1;tb+=wt;const v=m.get(t);if(v){c+=wt;m.set(t,v-1)}}
+  return ta+tb?2*c/(ta+tb):1;
+}
+const simT=()=>Math.min(1,Math.max(0.2,(opt.simT??60)/100));
+/* similarity of two lines: by their words; lines without any word (hex dumps, numbers) fall back to all tokens */
+const lineSim=(wa,wb,ta,tb)=>wa.length||wb.length?wsim(wa,wb):simOf(ta(),tb());
 function simOf(A,B){if(!A.length&&!B.length)return 1;if(!A.length||!B.length)return 0;const m=new Map;for(const t of A)m.set(t,(m.get(t)||0)+1);let c=0;for(const t of B){const v=m.get(t);if(v){c++;m.set(t,v-1)}}return 2*c/(A.length+B.length)}
 /* inside a difference block, put a left line next to a right line only when they look alike (in order); the rest stand alone */
 function pairUp(dl,il,a,b){
   const n=dl.length,m=il.length,out=[];
   if(!n||!m||n*m>90000){for(let k=0;k<Math.max(n,m);k++)out.push([k<n?dl[k]:null,k<m?il[k]:null]);return out}
-  const TA=dl.map(i=>simTok(a[i])),TB=il.map(j=>simTok(b[j])),S2=new Float32Array(n*m),W=m+1,D=new Float32Array((n+1)*W);
-  for(let i=0;i<n;i++)for(let j=0;j<m;j++)S2[i*m+j]=simOf(TA[i],TB[j]);
-  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const sm=S2[(i-1)*m+j-1];let v=Math.max(D[(i-1)*W+j],D[i*W+j-1]);if(sm>=0.5)v=Math.max(v,D[(i-1)*W+j-1]+sm);D[i*W+j]=v}
+  const T=simT(),TA=dl.map(i=>wordTok(a[i])),TB=il.map(j=>wordTok(b[j])),S2=new Float32Array(n*m),W=m+1,D=new Float32Array((n+1)*W);
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)S2[i*m+j]=lineSim(TA[i],TB[j],()=>simTok(a[dl[i]]),()=>simTok(b[il[j]]));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const sm=S2[(i-1)*m+j-1];let v=Math.max(D[(i-1)*W+j],D[i*W+j-1]);if(sm>=T)v=Math.max(v,D[(i-1)*W+j-1]+sm);D[i*W+j]=v}
   let i=n,j=m;const rev=[];
   while(i>0||j>0){
-    if(i>0&&j>0){const sm=S2[(i-1)*m+j-1];if(sm>=0.5&&D[i*W+j]===D[(i-1)*W+j-1]+sm){rev.push([dl[i-1],il[j-1]]);i--;j--;continue}}
+    if(i>0&&j>0){const sm=S2[(i-1)*m+j-1];if(sm>=T&&D[i*W+j]===D[(i-1)*W+j-1]+sm){rev.push([dl[i-1],il[j-1]]);i--;j--;continue}}
     if(i>0&&(j===0||D[i*W+j]===D[(i-1)*W+j])){rev.push([dl[i-1],null]);i--}else{rev.push([null,il[j-1]]);j--}
   }
   return rev.reverse();
 }
 /* ---------- similar lines: same log line except numbers / addresses / time, linked across the two sides ---------- */
 let LINKS={L:new Map,R:new Map,ai:new Set},flT=0,lkOn=null;
-const tmpl=t=>key(t).replace(/0x[0-9a-f]+/gi,'#').replace(/\b[0-9a-f]{6,}\b/gi,'#').replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,' ').trim();
 function buildLinks(){
   LINKS={L:new Map,R:new Map,ai:new Set};
   const oL=[],oR=[];for(const r of rows){if(r.t==='del')oL.push(r.l);else if(r.t==='ins')oR.push(r.r)}
@@ -701,8 +717,14 @@ function buildLinks(){
   const put=(l,r,ai)=>{if(LINKS.L.has(l)||LINKS.R.has(r))return;LINKS.L.set(l,r);LINKS.R.set(r,l);if(ai)LINKS.ai.add(l)};
   for(const [lt,rt,l,r] of S.L.aiLk||[])if(okL.has(l)&&okR.has(r)&&a[l]===lt&&b[r]===rt)put(l,r,true);
   if(!opt.lk)return;
-  const m=new Map;for(const r of oR){if(LINKS.R.has(r))continue;const k=tmpl(b[r]);if(!/[a-z]{2}/i.test(k))continue;(m.get(k)||m.set(k,[]).get(k)).push(r)}
-  for(const l of oL){if(LINKS.L.has(l))continue;const q=m.get(tmpl(a[l]));if(q&&q.length)put(l,q.shift(),false)}
+  /* every left / right pair that shares a word is scored; at least 2 words per line, so "ok" or "done" never link */
+  const T=simT(),posL=new Map,posR=new Map;rows.forEach((r,i)=>{if(r.t==='del')posL.set(r.l,i);else if(r.t==='ins')posR.set(r.r,i)});
+  const A=oL.filter(l=>!LINKS.L.has(l)),B=oR.filter(r=>!LINKS.R.has(r)),wl=new Map,wr=new Map,idx=new Map;
+  for(const l of A){const w=wordTok(a[l]);if(nWords(w)>=2)wl.set(l,w)}
+  for(const r of B){const w=wordTok(b[r]);if(nWords(w)<2)continue;wr.set(r,w);for(const t of new Set(w))if(!isNum(t))(idx.get(t)||idx.set(t,[]).get(t)).push(r)}
+  const cand=[];
+  for(const [l,w] of wl){const seen=new Set;for(const t of new Set(w)){if(isNum(t))continue;const ps=idx.get(t);if(!ps||ps.length>3000)continue;for(const r of ps){if(seen.has(r))continue;seen.add(r);const sv=wsim(w,wr.get(r));if(sv>=T)cand.push([sv,Math.abs(posL.get(l)-posR.get(r)),l,r])}}if(cand.length>400000)break}
+  cand.sort((x,y)=>y[0]-x[0]||x[1]-y[1]);for(const [,,l,r] of cand)put(l,r,false);
 }
 const lkc=r=>r.t==='del'&&LINKS.L.has(r.l)?' lk':r.t==='ins'&&LINKS.R.has(r.r)?' lk':'';
 function drawLinks(){
@@ -1276,7 +1298,15 @@ $('#sEnc').value=opt.enc;$('#sEnc').onchange=e=>{opt.enc=e.target.value;saveOpt(
 $('#sc').addEventListener('scroll',vp,{passive:true});
 $('#map').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),sc=scroller();sc.scrollTop=(e.clientY-r.top)/r.height*sc.scrollHeight-sc.clientHeight/2};
 $('#bLk').setAttribute('aria-pressed',!!opt.lk);
-$('#bLk').onclick=()=>{opt.lk=!opt.lk;$('#bLk').setAttribute('aria-pressed',opt.lk);saveOpt();invalidate();if(!editing){render(true);toast(opt.lk?(LINKS.L.size?`找到 ${LINKS.L.size} 組相似行，點其中一行，另一邊會閃`:'沒有找到只差數字、位址或時間的相似行'):'已關閉相似行連線')}};
+{const pop=$('#lkPop'),b=$('#bLk'),sl=$('#lkT');let tm=0;
+  const show=()=>{$('#lkTv').textContent=(opt.simT??60)+'%';sl.value=opt.simT??60;$('#lkOn').checked=!!opt.lk;b.setAttribute('aria-pressed',!!opt.lk)};
+  const redo=say=>{saveOpt();invalidate();if(!editing){render(true);if(say)toast(opt.lk?(LINKS.L.size?`門檻 ${opt.simT}%：${LINKS.L.size} 組相似行，點其中一行另一邊會閃`:`門檻 ${opt.simT}%：沒有找到相似行`):'已關閉相似行連線')}};
+  const place=()=>{const r=b.getBoundingClientRect();pop.style.top=(r.bottom+4)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left-pop.offsetWidth/2))+'px'};
+  b.onclick=()=>{pop.hidden=!pop.hidden;if(!pop.hidden){show();place()}};$('#lkX').onclick=()=>pop.hidden=true;
+  addEventListener('mousedown',e=>{if(!pop.hidden&&!e.target.closest('#lkPop,#bLk'))pop.hidden=true});
+  $('#lkOn').onchange=e=>{opt.lk=e.target.checked;show();redo(true)};
+  sl.oninput=()=>{opt.simT=+sl.value;show();clearTimeout(tm);tm=setTimeout(()=>redo(true),250)};
+  show();}
 {const pop=$('#aiPop'),b=$('#bAiLk');
   const place=()=>{const r=b.getBoundingClientRect();pop.style.top=(r.bottom+4)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left-pop.offsetWidth/2))+'px'};
   b.onclick=()=>{pop.hidden=!pop.hidden;if(!pop.hidden){aiPopInfo();place()}};$('#aiPopX').onclick=()=>pop.hidden=true;
@@ -1288,7 +1318,7 @@ $('#dlgAI').addEventListener('close',()=>aiPopInfo());
 function aiPopInfo(){
   const el=$('#aiConnInfo');if(!el)return;
   el.innerHTML=aiKey()?`連線：<code>${esc(aiBase())}</code> · 模型 <b>${esc(AIS.model||'（未選）')}</b>`:'<span style="color:var(--dif)">還沒設定 AI 連線</span>';
-  const n=LINKS.ai.size,li=$('#aiLkInfo');li.textContent=aiLkBusy?'配對中…':aiLkErr?aiLkErr:n?`目前有 ${n} 組 AI 配對`:'目前沒有 AI 配對';li.style.color=aiLkErr&&!aiLkBusy?'var(--dif)':'';
+  const n=LINKS.ai.size,li=$('#aiLkInfo');li.textContent=aiLkBusy?(aiLkStage||'配對中…'):aiLkErr?aiLkErr:n?`目前有 ${n} 組 AI 配對`:'目前沒有 AI 配對';li.style.color=aiLkErr&&!aiLkBusy?'var(--dif)':'';
   $('#aiLkGo').textContent=aiLkBusy?'停止':'開始配對';$('#aiLkGo').disabled=!aiKey();$('#aiLkClr').disabled=!S.L.aiLk?.length;
 }
 const ro=new ResizeObserver(()=>{if(!editing&&!hexMode){drawMap();drawLinks()}});ro.observe($('#sc'));
@@ -2668,7 +2698,7 @@ async function aiAsk(t,i){
   A.busy=false;mbarAI(t,i);
 }
 /* AI pairing: lines left over in the differences, sent in batches; the model returns which left / right lines are the same log entry */
-let aiLkBusy=null,aiLkErr='';
+let aiLkBusy=null,aiLkErr='',aiLkStage='';
 async function aiLink(){
   if(aiLkBusy){aiLkBusy.abort();return}
   if(hexMode||editing)return;
@@ -2680,19 +2710,30 @@ async function aiLink(){
   }
   if(cL.length&&cR.length)batches.push([cL,cR]);
   if(!batches.length){toast('沒有剩下需要配對的差異行');return}
-  aiLkErr='';const ctl=aiLkBusy=new AbortController,btn=$('#bAiLk');btn.setAttribute('aria-pressed','true');aiPopInfo();
-  const SYS='You compare two log files line by line. Reply with JSON only.';
+  aiLkErr='';aiLkStage='';const ctl=aiLkBusy=new AbortController,btn=$('#bAiLk');const T0=Date.now();btn.setAttribute('aria-pressed','true');aiPopInfo();
+  /* ask reasoning models to think briefly: gpt-oss reads "Reasoning: low", Qwen3 reads /no_think */
+  const SYS='You compare two log files line by line. Reply with JSON only.\nReasoning: low',think=/qwen3/i.test(AIS.model)?' /no_think':'';
+  let effort=/gpt-oss/i.test(AIS.model);
   let found=0,err='';(S.L.aiLk??=[]);
   try{
     for(let k=0;k<batches.length&&!ctl.signal.aborted;k++){
-      toast(`AI 配對中… 第 ${k+1} / ${batches.length} 批（再按一次「AI 配對」停止）`);
+      toast(`AI 配對中… 第 ${k+1} / ${batches.length} 批（AI 配對彈出框裡可以停止）`);
       const [L,R]=batches[k],cut=t=>t.length>300?t.slice(0,300)+'…':t;
       const P='LEFT lines:\n'+L.map(i=>`L${i+1}| ${cut(a[i])}`).join('\n')+'\n\nRIGHT lines:\n'+R.map(j=>`R${j+1}| ${cut(b[j])}`).join('\n')+
         '\n\nFind pairs (one LEFT line, one RIGHT line) that are the same log message or the same event, where only variable parts differ: numbers, addresses, timestamps, sizes, ids, device or instance names, or trivial wording. Each line may be used at most once. Do not pair lines that describe different events. Reply with only a JSON array of pairs of line numbers, for example [[12,40],[13,41]]. Reply [] if there are none.';
-      const r=await fetch(aiBase()+'/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiKey()},
-        body:JSON.stringify({model:AIS.model,stream:false,temperature:0,messages:[{role:'system',content:SYS},{role:'user',content:P}]})});
+      /* streamed, so the popover can show whether the model is still thinking or already answering */
+      const t0=Date.now(),send=()=>fetch(aiBase()+'/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiKey()},
+        body:JSON.stringify({model:AIS.model,stream:true,temperature:0,max_tokens:4000,...(effort?{reasoning_effort:'low'}:{}),messages:[{role:'system',content:SYS},{role:'user',content:P+think}]})});
+      let r=await send();
+      if(!r.ok&&effort&&r.status===400){effort=false;r=await send()}
       if(!r.ok)throw new Error(r.status+' '+await r.text());
-      const txt=((await r.json()).choices?.[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,''),m=txt.match(/\[[\s\S]*\]/);
+      let txt='',nThink=0,buf='';const rd=r.body.getReader(),dec=new TextDecoder(),pre=batches.length>1?`第 ${k+1} / ${batches.length} 批 · `:'';
+      const tick=setInterval(()=>{aiLkStage=pre+`${((Date.now()-t0)/1000).toFixed(0)} 秒 · `+(txt?'回答中…':nThink?`模型思考中（${nThink} 字）…`:'等待模型回應…');aiPopInfo()},300);
+      try{for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+        for(const l of ls){if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
+          try{const x=JSON.parse(d).choices?.[0]?.delta||{};if(x.content)txt+=x.content;const th=x.reasoning_content||x.reasoning;if(th)nThink+=th.length}catch(e){}}}}
+      finally{clearInterval(tick)}
+      txt=txt.replace(/<think>[\s\S]*?<\/think>/g,'');const m=txt.match(/\[[\s\S]*\]/);
       let arr=[];try{arr=m?JSON.parse(m[0]):[]}catch(e){}
       const okL=new Set(L),okR=new Set(R);
       for(const pr of Array.isArray(arr)?arr:[]){if(!Array.isArray(pr))continue;const l=parseInt(String(pr[0]).replace(/\D/g,''))-1,rr=parseInt(String(pr[1]).replace(/\D/g,''))-1;
@@ -2701,7 +2742,8 @@ async function aiLink(){
   }catch(e){if(e.name!=='AbortError')err=aiErr(e)}
   aiLkBusy=null;aiLkErr=err;btn.setAttribute('aria-pressed','false');
   if(found){invalidate();render(true)}aiPopInfo();
-  toast(err||(ctl.signal.aborted?`已停止，AI 找到 ${found} 組`:found?`AI 找到 ${found} 組相同的 log（虛線），點其中一行，另一邊會閃`:'AI 沒有找到其他相同的 log'));
+  const sec=`（${((Date.now()-T0)/1000).toFixed(1)} 秒）`;if(!err&&!ctl.signal.aborted){aiLkErr='';$('#aiLkInfo')&&($('#aiLkInfo').textContent=(found?`AI 找到 ${found} 組`:'AI 沒有找到')+sec)}
+  toast(err||(ctl.signal.aborted?`已停止，AI 找到 ${found} 組`:(found?`AI 找到 ${found} 組相同的 log（虛線），點其中一行，另一邊會閃`:'AI 沒有找到其他相同的 log')+sec));
 }
 async function aiAll(t){for(let i=0;i<t.merge.conf.length;i++){const c=t.merge.conf[i];if(!c.done&&!c.ai)await aiAsk(t,i);if(c.ai?.err)break}}
 function mbarAI(t,i){
