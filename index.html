@@ -530,7 +530,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.33 · 2026-12-17';
+const VER='v4.34 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -723,14 +723,14 @@ const wordTok=t=>{const o=[];key(t).replace(TS_RX,'').replace(LX_RX,'').replace(
 const isNum=t=>t.charCodeAt(0)<58;
 const nWords=w=>{let n=0;for(const t of w)if(!isNum(t))n++;return n};
 /* a word weighs its length (a long name like check_and_mount_cache says more than "with"), a number 1.5;
-   a word swapped for another word (both sides have words the other lacks) counts three times, so
+   a word swapped for another word (both sides have words the other lacks) counts twice, so
    "init: 'a.sh' exited" vs "init: 'b.sh' exited" is not alike, while a few extra words on one side cost less */
 const wWt=t=>isNum(t)?1.5:Math.min(t.length,24);
 function wsim(A,B){
   let ta=0,tb=0,c=0,ua=0,ub=0;const m=new Map;for(const t of A){ta+=wWt(t);m.set(t,(m.get(t)||0)+1)}
   for(const t of B){const w=wWt(t);tb+=w;const v=m.get(t);if(v){c+=w;m.set(t,v-1)}else if(!isNum(t))ub+=w}
   for(const [t,v] of m)if(v&&!isNum(t))ua+=v*wWt(t);
-  return ta+tb?2*c/(ta+tb+4*Math.min(ua,ub)):1;
+  return ta+tb?2*c/(ta+tb+2*Math.min(ua,ub)):1;
 }
 const simT=()=>Math.min(1,Math.max(0.1,(opt.simT??60)/100));
 /* similarity of two lines: by their words; lines without any word (hex dumps, numbers) fall back to all tokens */
