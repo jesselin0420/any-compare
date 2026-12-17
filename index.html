@@ -530,7 +530,7 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;padding:8px 12p
 
 <script>
 {
-const VER='v4.34 · 2026-12-17';
+const VER='v4.35 · 2026-12-17';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $$('.ver').forEach(x=>x.textContent=VER);
@@ -877,7 +877,7 @@ function startMsg(){
 function status(){
   const N=rows.length,ex=rows.some(r=>r.t==='eqx');
   const st=startMsg();
-  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'')+(simRows||LINKS.L.size?` · <span style="color:var(--lkc)" title="相似：並排在同一列的相似行，和用線連起來的相似行">相似 ${simRows?simRows+' 行並排':''}${simRows&&LINKS.L.size?'、':''}${LINKS.L.size?LINKS.L.size+' 組連線':''}</span>`:'');
+  $('#sbT1').innerHTML=(!N&&!S.L.loaded&&!S.R.loaded?'尚未比對':hunks.length?`<b>${hunks.length}</b> 個差異區段`:`<b>內容相同</b>${ex?'（有不重要的差異）':''}`)+(N?esc(st):'')+(()=>{let e=0,g=0;for(const r of rows)if(r.t==='eq'){e++;if(r.l!=null&&r.r!=null&&igSpan(S.L.lines[r.l]||'')&&S.L.lines[r.l]!==S.R.lines[r.r])g++}return e&&hunks.length?` · 相同 ${e} 行${g?`<span title="這些行只差在被忽略的時間戳，所以算相同，不用連線">（${g} 行只差時間戳）</span>`:''}`:''})()+(simRows||LINKS.L.size?` · <span style="color:var(--lkc)" title="相似：並排在同一列的相似行，和用線連起來的相似行">相似 ${simRows?simRows+' 行並排':''}${simRows&&LINKS.L.size?'、':''}${LINKS.L.size?LINKS.L.size+' 組連線':''}</span>`:'');
   const r=rows[selI];
   $('#sbT2').textContent=(cur>=0?`區段 ${cur+1} / ${hunks.length}`:'')+(r?`${cur>=0?' · ':''}第 ${r.l!=null?r.l+1:'–'} / ${r.r!=null?r.r+1:'–'} 行`:'');
   $('#sbTL').textContent=sideInfo('L');$('#sbTR').textContent=sideInfo('R');
